@@ -10,14 +10,35 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AlertsRouteImport } from './routes/alerts'
 import { Route as CommunityRouteImport } from './routes/community'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as DonationsRouteImport } from './routes/donations'
+import { Route as EventsRouteImport } from './routes/events'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as MapRouteImport } from './routes/map'
+import { Route as MessagesRouteImport } from './routes/messages'
+import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as OrganizationsRouteImport } from './routes/organizations'
+import { Route as PanelRouteImport } from './routes/panel'
+import { Route as PetsRouteImport } from './routes/pets'
+import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as RadarRouteImport } from './routes/radar'
+import { Route as ReportRouteImport } from './routes/report'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as VolunteersRouteImport } from './routes/volunteers'
+import { Route as AlertsIdRouteImport } from './routes/alerts.$id'
+import { Route as ProfileEditRouteImport } from './routes/profile.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AlertsRoute = AlertsRouteImport.update({
@@ -35,48 +56,249 @@ const DashboardRoute = DashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DonationsRoute = DonationsRouteImport.update({
+  id: '/donations',
+  path: '/donations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventsRoute = EventsRouteImport.update({
+  id: '/events',
+  path: '/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MapRoute = MapRouteImport.update({
   id: '/map',
   path: '/map',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MessagesRoute = MessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizationsRoute = OrganizationsRouteImport.update({
+  id: '/organizations',
+  path: '/organizations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PanelRoute = PanelRouteImport.update({
+  id: '/panel',
+  path: '/panel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PetsRoute = PetsRouteImport.update({
+  id: '/pets',
+  path: '/pets',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RadarRoute = RadarRouteImport.update({
+  id: '/radar',
+  path: '/radar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportRoute = ReportRouteImport.update({
+  id: '/report',
+  path: '/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VolunteersRoute = VolunteersRouteImport.update({
+  id: '/volunteers',
+  path: '/volunteers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AlertsIdRoute = AlertsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AlertsRoute,
+} as any)
+const ProfileEditRoute = ProfileEditRouteImport.update({
+  id: '/edit',
+  path: '/edit',
+  getParentRoute: () => ProfileRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/alerts': typeof AlertsRoute
+  '/admin': typeof AdminRoute
+  '/alerts': typeof AlertsRouteWithChildren
   '/community': typeof CommunityRoute
   '/dashboard': typeof DashboardRoute
+  '/donations': typeof DonationsRoute
+  '/events': typeof EventsRoute
+  '/login': typeof LoginRoute
   '/map': typeof MapRoute
+  '/messages': typeof MessagesRoute
+  '/notifications': typeof NotificationsRoute
+  '/organizations': typeof OrganizationsRoute
+  '/panel': typeof PanelRoute
+  '/pets': typeof PetsRoute
+  '/profile': typeof ProfileRouteWithChildren
+  '/radar': typeof RadarRoute
+  '/report': typeof ReportRoute
+  '/settings': typeof SettingsRoute
+  '/volunteers': typeof VolunteersRoute
+  '/alerts/$id': typeof AlertsIdRoute
+  '/profile/edit': typeof ProfileEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/alerts': typeof AlertsRoute
+  '/admin': typeof AdminRoute
+  '/alerts': typeof AlertsRouteWithChildren
   '/community': typeof CommunityRoute
   '/dashboard': typeof DashboardRoute
+  '/donations': typeof DonationsRoute
+  '/events': typeof EventsRoute
+  '/login': typeof LoginRoute
   '/map': typeof MapRoute
+  '/messages': typeof MessagesRoute
+  '/notifications': typeof NotificationsRoute
+  '/organizations': typeof OrganizationsRoute
+  '/panel': typeof PanelRoute
+  '/pets': typeof PetsRoute
+  '/profile': typeof ProfileRouteWithChildren
+  '/radar': typeof RadarRoute
+  '/report': typeof ReportRoute
+  '/settings': typeof SettingsRoute
+  '/volunteers': typeof VolunteersRoute
+  '/alerts/$id': typeof AlertsIdRoute
+  '/profile/edit': typeof ProfileEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/alerts': typeof AlertsRoute
+  '/admin': typeof AdminRoute
+  '/alerts': typeof AlertsRouteWithChildren
   '/community': typeof CommunityRoute
   '/dashboard': typeof DashboardRoute
+  '/donations': typeof DonationsRoute
+  '/events': typeof EventsRoute
+  '/login': typeof LoginRoute
   '/map': typeof MapRoute
+  '/messages': typeof MessagesRoute
+  '/notifications': typeof NotificationsRoute
+  '/organizations': typeof OrganizationsRoute
+  '/panel': typeof PanelRoute
+  '/pets': typeof PetsRoute
+  '/profile': typeof ProfileRouteWithChildren
+  '/radar': typeof RadarRoute
+  '/report': typeof ReportRoute
+  '/settings': typeof SettingsRoute
+  '/volunteers': typeof VolunteersRoute
+  '/alerts/$id': typeof AlertsIdRoute
+  '/profile/edit': typeof ProfileEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/alerts' | '/community' | '/dashboard' | '/map'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/alerts'
+    | '/community'
+    | '/dashboard'
+    | '/donations'
+    | '/events'
+    | '/login'
+    | '/map'
+    | '/messages'
+    | '/notifications'
+    | '/organizations'
+    | '/panel'
+    | '/pets'
+    | '/profile'
+    | '/radar'
+    | '/report'
+    | '/settings'
+    | '/volunteers'
+    | '/alerts/$id'
+    | '/profile/edit'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/alerts' | '/community' | '/dashboard' | '/map'
-  id: '__root__' | '/' | '/alerts' | '/community' | '/dashboard' | '/map'
+  to:
+    | '/'
+    | '/admin'
+    | '/alerts'
+    | '/community'
+    | '/dashboard'
+    | '/donations'
+    | '/events'
+    | '/login'
+    | '/map'
+    | '/messages'
+    | '/notifications'
+    | '/organizations'
+    | '/panel'
+    | '/pets'
+    | '/profile'
+    | '/radar'
+    | '/report'
+    | '/settings'
+    | '/volunteers'
+    | '/alerts/$id'
+    | '/profile/edit'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/alerts'
+    | '/community'
+    | '/dashboard'
+    | '/donations'
+    | '/events'
+    | '/login'
+    | '/map'
+    | '/messages'
+    | '/notifications'
+    | '/organizations'
+    | '/panel'
+    | '/pets'
+    | '/profile'
+    | '/radar'
+    | '/report'
+    | '/settings'
+    | '/volunteers'
+    | '/alerts/$id'
+    | '/profile/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AlertsRoute: typeof AlertsRoute
+  AdminRoute: typeof AdminRoute
+  AlertsRoute: typeof AlertsRouteWithChildren
   CommunityRoute: typeof CommunityRoute
   DashboardRoute: typeof DashboardRoute
+  DonationsRoute: typeof DonationsRoute
+  EventsRoute: typeof EventsRoute
+  LoginRoute: typeof LoginRoute
   MapRoute: typeof MapRoute
+  MessagesRoute: typeof MessagesRoute
+  NotificationsRoute: typeof NotificationsRoute
+  OrganizationsRoute: typeof OrganizationsRoute
+  PanelRoute: typeof PanelRoute
+  PetsRoute: typeof PetsRoute
+  ProfileRoute: typeof ProfileRouteWithChildren
+  RadarRoute: typeof RadarRoute
+  ReportRoute: typeof ReportRoute
+  SettingsRoute: typeof SettingsRoute
+  VolunteersRoute: typeof VolunteersRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -86,6 +308,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/alerts': {
@@ -109,6 +338,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/donations': {
+      id: '/donations'
+      path: '/donations'
+      fullPath: '/donations'
+      preLoaderRoute: typeof DonationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/events': {
+      id: '/events'
+      path: '/events'
+      fullPath: '/events'
+      preLoaderRoute: typeof EventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/map': {
       id: '/map'
       path: '/map'
@@ -116,15 +366,135 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MapRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/messages': {
+      id: '/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof MessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organizations': {
+      id: '/organizations'
+      path: '/organizations'
+      fullPath: '/organizations'
+      preLoaderRoute: typeof OrganizationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/panel': {
+      id: '/panel'
+      path: '/panel'
+      fullPath: '/panel'
+      preLoaderRoute: typeof PanelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pets': {
+      id: '/pets'
+      path: '/pets'
+      fullPath: '/pets'
+      preLoaderRoute: typeof PetsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/radar': {
+      id: '/radar'
+      path: '/radar'
+      fullPath: '/radar'
+      preLoaderRoute: typeof RadarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/report': {
+      id: '/report'
+      path: '/report'
+      fullPath: '/report'
+      preLoaderRoute: typeof ReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/volunteers': {
+      id: '/volunteers'
+      path: '/volunteers'
+      fullPath: '/volunteers'
+      preLoaderRoute: typeof VolunteersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/alerts/$id': {
+      id: '/alerts/$id'
+      path: '/$id'
+      fullPath: '/alerts/$id'
+      preLoaderRoute: typeof AlertsIdRouteImport
+      parentRoute: typeof AlertsRoute
+    }
+    '/profile/edit': {
+      id: '/profile/edit'
+      path: '/edit'
+      fullPath: '/profile/edit'
+      preLoaderRoute: typeof ProfileEditRouteImport
+      parentRoute: typeof ProfileRoute
+    }
   }
 }
 
+interface AlertsRouteChildren {
+  AlertsIdRoute: typeof AlertsIdRoute
+}
+
+const AlertsRouteChildren: AlertsRouteChildren = {
+  AlertsIdRoute: AlertsIdRoute,
+}
+
+const AlertsRouteWithChildren =
+  AlertsRoute._addFileChildren(AlertsRouteChildren)
+
+interface ProfileRouteChildren {
+  ProfileEditRoute: typeof ProfileEditRoute
+}
+
+const ProfileRouteChildren: ProfileRouteChildren = {
+  ProfileEditRoute: ProfileEditRoute,
+}
+
+const ProfileRouteWithChildren =
+  ProfileRoute._addFileChildren(ProfileRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AlertsRoute: AlertsRoute,
+  AdminRoute: AdminRoute,
+  AlertsRoute: AlertsRouteWithChildren,
   CommunityRoute: CommunityRoute,
   DashboardRoute: DashboardRoute,
+  DonationsRoute: DonationsRoute,
+  EventsRoute: EventsRoute,
+  LoginRoute: LoginRoute,
   MapRoute: MapRoute,
+  MessagesRoute: MessagesRoute,
+  NotificationsRoute: NotificationsRoute,
+  OrganizationsRoute: OrganizationsRoute,
+  PanelRoute: PanelRoute,
+  PetsRoute: PetsRoute,
+  ProfileRoute: ProfileRouteWithChildren,
+  RadarRoute: RadarRoute,
+  ReportRoute: ReportRoute,
+  SettingsRoute: SettingsRoute,
+  VolunteersRoute: VolunteersRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

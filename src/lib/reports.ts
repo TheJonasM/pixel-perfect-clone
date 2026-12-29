@@ -10,9 +10,9 @@ export function distanceKm(lat: number, lng: number, from: [number, number] = CE
 
 export function timeAgo(iso: string) {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m ago`;
-  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
-  return `${Math.round(s / 86400)}d ago`;
+  if (s < 3600) return `hace ${Math.max(1, Math.round(s / 60))} min`;
+  if (s < 86400) return `hace ${Math.round(s / 3600)} h`;
+  return `hace ${Math.round(s / 86400)} días`;
 }
 
 export const reportsQuery = () =>
@@ -34,7 +34,7 @@ export const myReportsQuery = (userId: string) =>
   });
 
 export async function shareReport(id: string, title: string) {
-  const url = `${window.location.origin}/reports/${id}`;
+  const url = `${window.location.origin}/alerts/${id}`;
   try {
     if (navigator.share) { await navigator.share({ title: `${title} — PawFinds`, url }); return "shared"; }
     await navigator.clipboard.writeText(url);

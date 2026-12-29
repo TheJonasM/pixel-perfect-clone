@@ -1,28 +1,47 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
-  faPaw, faMagnifyingGlass, faMoon, faSun, faGauge, faMapLocationDot,
-  faTriangleExclamation, faUsers, faBuilding, faHandsHolding, faCalendarDays, faHeart,
-  faComments, faDog, faGear, faShieldHalved, faPlus, faRightFromBracket, faBullhorn,
+  faPaw, faMagnifyingGlass, faMoon, faSun, faGauge, faMapLocationDot, faTriangleExclamation,
+  faUsers, faBuilding, faHandsHolding, faCalendarDays, faHeart, faComments, faDog, faGear,
+  faShieldHalved, faPlus, faBullhorn, faBell, faBars, faUser,
 } from "@fortawesome/free-solid-svg-icons";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { Icon } from "./Icon";
 import { initials, useSession } from "@/hooks/use-session";
+import { THEME_STORAGE_KEY } from "@/lib/theme";
+import {
+  Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger,
+} from "@/components/ui/sheet";
 
-type NavItem = { label: string; icon: IconDefinition; to?: "/dashboard" | "/map" | "/alerts" | "/community" | "/my-reports" };
+type NavPath =
+  | "/panel"
+  | "/radar"
+  | "/alerts"
+  | "/community"
+  | "/organizations"
+  | "/volunteers"
+  | "/events"
+  | "/donations"
+  | "/messages"
+  | "/pets"
+  | "/notifications"
+  | "/settings"
+  | "/admin";
+type NavItem = { label: string; icon: IconDefinition; to: NavPath; soon?: boolean };
 const NAV: NavItem[] = [
-  { label: "Dashboard", icon: faGauge, to: "/dashboard" },
-  { label: "Map", icon: faMapLocationDot, to: "/map" },
-  { label: "Alerts", icon: faTriangleExclamation, to: "/alerts" },
-  { label: "My reports", icon: faDog, to: "/my-reports" },
-  { label: "Community", icon: faUsers, to: "/community" },
-  { label: "Organizations", icon: faBuilding },
-  { label: "Volunteers", icon: faHandsHolding },
-  { label: "Events", icon: faCalendarDays },
-  { label: "Donations", icon: faHeart },
-  { label: "Messages", icon: faComments },
-  { label: "Settings", icon: faGear },
-  { label: "Admin", icon: faShieldHalved },
+  { label: "Panel", icon: faGauge, to: "/panel" },
+  { label: "Radar", icon: faMapLocationDot, to: "/radar" },
+  { label: "Alertas", icon: faTriangleExclamation, to: "/alerts" },
+  { label: "Comunidad", icon: faUsers, to: "/community", soon: true },
+  { label: "Organizaciones", icon: faBuilding, to: "/organizations", soon: true },
+  { label: "Voluntarios", icon: faHandsHolding, to: "/volunteers", soon: true },
+  { label: "Eventos", icon: faCalendarDays, to: "/events", soon: true },
+  { label: "Donaciones", icon: faHeart, to: "/donations", soon: true },
+  { label: "Mensajes", icon: faComments, to: "/messages", soon: true },
+  { label: "Mis mascotas", icon: faDog, to: "/pets", soon: true },
+  { label: "Notificaciones", icon: faBell, to: "/notifications", soon: true },
+  { label: "Ajustes", icon: faGear, to: "/settings", soon: true },
+  { label: "Administración", icon: faShieldHalved, to: "/admin", soon: true },
 ];
 
 export function Logo() {
@@ -40,60 +59,99 @@ export function ThemeToggle() {
   const [dark, setDark] = useState(false);
   useEffect(() => setDark(document.documentElement.classList.contains("dark")), []);
   const toggle = () => {
-    const next = !dark;
+    const next = !document.documentElement.classList.contains("dark");
     setDark(next);
     document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("pf-theme", next ? "dark" : "light");
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, next ? "dark" : "light");
+    } catch (error) {
+      console.error("No se pudo guardar la preferencia de tema.", error);
+    }
   };
   return (
-    <button onClick={toggle} aria-label="Toggle dark mode" className="grid h-10 w-10 place-items-center rounded-xl hover:bg-muted transition">
+    <button onClick={toggle} aria-label={dark ? "Cambiar a tema claro" : "Cambiar a tema oscuro"} className="grid h-10 w-10 place-items-center rounded-xl hover:bg-muted transition">
       <Icon icon={dark ? faSun : faMoon} />
     </button>
   );
 }
 
 export function UserMenu() {
-  const { user, name, ready } = useSession();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
-  useEffect(() => {
-    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", h);
-    return () => document.removeEventListener("mousedown", h);
-  }, []);
-  if (!ready) return <span className="ml-1 h-9 w-9 animate-pulse rounded-full bg-muted" />;
-  if (!user) return <Link to="/auth" className="ml-1 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-muted">Log in</Link>;
-  const signOut = () => {
-    setOpen(false);
-    navigate({ to: "/auth", replace: true });
-  };
-  return (
-    <div ref={ref} className="relative ml-1">
-      <button onClick={() => setOpen((o) => !o)} aria-label="Account menu" className="grid h-9 w-9 place-items-center rounded-full bg-brand text-sm font-bold text-primary-foreground dark:text-navy">
-        {initials(name)}
-      </button>
-      {open && (
-        <div className="absolute right-0 top-12 w-56 rounded-2xl border bg-card p-2 shadow-float">
-          <div className="px-3 py-2"><div className="truncate text-sm font-bold">{name}</div><div className="truncate text-xs text-muted-foreground">{user.email}</div></div>
-          <Link to="/my-reports" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-muted"><Icon icon={faDog} fixedWidth />My reports</Link>
-          <Link to="/report/new" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-muted"><Icon icon={faBullhorn} fixedWidth />Report a pet</Link>
-          <button onClick={signOut} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-coral hover:bg-muted"><Icon icon={faRightFromBracket} fixedWidth />Log out</button>
-        </div>
-      )}
-    </div>
+  const { user, name } = useSession();
+  return user ? (
+    <Link
+      to="/profile"
+      aria-label="Ver perfil"
+      className="ml-1 grid h-9 w-9 place-items-center rounded-full bg-brand text-sm font-bold text-primary-foreground dark:text-navy"
+    >
+      {initials(name)}
+    </Link>
+  ) : (
+    <Link to="/login" className="ml-1 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-muted">
+      Acceso
+    </Link>
   );
 }
 
 function HeaderSearch() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
-  const submit = (e: FormEvent) => { e.preventDefault(); navigate({ to: "/alerts", search: { q: q.trim() || undefined } }); };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const query = q.trim();
+    navigate({ to: "/alerts", search: query ? { q: query } : {} });
+  };
   return (
     <form onSubmit={submit} className="mx-auto hidden w-full max-w-xl items-center gap-3 rounded-xl bg-muted px-4 py-2.5 text-sm text-muted-foreground md:flex">
       <Icon icon={faMagnifyingGlass} />
-      <input aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search pets by name, area or description…" className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
+      <input aria-label="Buscar" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Busca mascotas por nombre, zona o descripción…" className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
     </form>
+  );
+}
+
+export function MobileMenu() {
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <button
+          type="button"
+          aria-label="Abrir menú completo"
+          className="grid h-10 w-10 place-items-center rounded-xl hover:bg-muted transition lg:hidden"
+        >
+          <Icon icon={faBars} />
+        </button>
+      </SheetTrigger>
+      <SheetContent side="left" className="w-72 overflow-y-auto p-4">
+        <SheetTitle className="mb-5 text-left">Menú PawFinds</SheetTitle>
+        <div className="space-y-1">
+          {NAV.map((item) => (
+            <SheetClose asChild key={item.to}>
+              <NavLink item={item} />
+            </SheetClose>
+          ))}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function NavLink({ item, active = false }: { item: NavItem; active?: boolean }) {
+  return (
+    <Link
+      to={item.to}
+      className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+        active
+          ? "bg-primary text-primary-foreground shadow-soft"
+          : "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
+      }`}
+    >
+      <Icon icon={item.icon} className="w-4" fixedWidth />
+      <span className="flex-1">{item.label}</span>
+      {item.soon && (
+        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          PRONTO
+        </span>
+      )}
+    </Link>
   );
 }
 
@@ -102,10 +160,13 @@ export function AppShell({ children, fullBleed }: { children: ReactNode; fullBle
   return (
     <div className="min-h-screen bg-background">
       <header className="glass sticky top-0 z-[1000] grid h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-x-0 border-t-0 px-4 lg:px-6">
-        <Logo />
+        <div className="flex items-center gap-2">
+          <MobileMenu />
+          <Logo />
+        </div>
         <HeaderSearch />
         <div className="flex items-center gap-1 justify-self-end">
-          <Link to="/report/new" className="hidden items-center gap-2 rounded-xl bg-brand px-3 py-2 text-sm font-bold text-primary-foreground sm:flex dark:text-navy"><Icon icon={faBullhorn} />Report</Link>
+          <Link to="/report" className="hidden items-center gap-2 rounded-xl bg-brand px-3 py-2 text-sm font-bold text-primary-foreground sm:flex dark:text-navy"><Icon icon={faBullhorn} />+ Reportar</Link>
           <ThemeToggle />
           <UserMenu />
         </div>
@@ -113,44 +174,32 @@ export function AppShell({ children, fullBleed }: { children: ReactNode; fullBle
 
       <div className="flex">
         <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 flex-col gap-0.5 overflow-y-auto border-r bg-sidebar p-3 lg:flex">
-          {NAV.map((n) => {
-            const active = n.to && path === n.to;
-            const cls = `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-              active ? "bg-primary text-primary-foreground shadow-soft" : "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
-            }`;
-            return n.to ? (
-              <Link key={n.label} to={n.to} className={cls}>
-                <Icon icon={n.icon} className="w-4" fixedWidth /> {n.label}
-              </Link>
-            ) : (
-              <span key={n.label} className={cls + " cursor-default opacity-70"} title="Coming soon">
-                <Icon icon={n.icon} className="w-4" fixedWidth /> {n.label}
-                <span className="ml-auto text-[10px] uppercase tracking-wider">Soon</span>
-              </span>
-            );
-          })}
+          {NAV.map((item) => (
+            <NavLink key={item.to} item={item} active={path === item.to} />
+          ))}
         </aside>
         <main className={`min-w-0 flex-1 pb-24 lg:pb-0 ${fullBleed ? "" : "p-4 lg:p-8"}`}>{children}</main>
       </div>
 
-      {/* Mobile bottom nav + FAB */}
       <nav className="glass fixed inset-x-3 bottom-3 z-[1000] grid grid-cols-5 items-center rounded-2xl px-2 py-2 shadow-float lg:hidden">
         {([
-          ["/dashboard", faGauge, "Home"],
-          ["/map", faMapLocationDot, "Map"],
-          [null, faPlus, "Report"],
-          ["/alerts", faTriangleExclamation, "Alerts"],
-          ["/my-reports", faDog, "Mine"],
+          ["/radar", faMapLocationDot, "Radar"],
+          ["/alerts", faTriangleExclamation, "Alertas"],
+          ["/report", faPlus, "Reportar"],
+          ["/pets", faDog, "Mascotas"],
+          ["/profile", faUser, "Perfil"],
         ] as const).map(([to, icon, label]) =>
-          to ? (
-            <Link key={label} to={to} className={`flex flex-col items-center gap-1 py-1 text-[11px] font-semibold ${path === to ? "text-coral" : "text-muted-foreground"}`}>
-              <Icon icon={icon} className="text-lg" /> {label}
-            </Link>
-          ) : (
-            <Link key={label} to="/report/new" aria-label="Report a pet" className="mx-auto -mt-8 grid h-14 w-14 place-items-center rounded-full bg-brand text-xl text-primary-foreground shadow-glow dark:text-navy">
-              <Icon icon={icon} />
-            </Link>
-          ),
+          <Link
+            key={label}
+            to={to}
+            aria-label={label === "Reportar" ? "+ Reportar" : label}
+            className={`flex flex-col items-center gap-1 py-1 text-[11px] font-semibold ${label === "Reportar" ? "-mt-6 text-brand" : path === to ? "text-coral" : "text-muted-foreground"}`}
+          >
+            <span className={label === "Reportar" ? "grid h-12 w-12 place-items-center rounded-full bg-brand text-xl text-primary-foreground shadow-glow dark:text-navy" : "grid h-6 place-items-center"}>
+              <Icon icon={icon} className="text-lg" />
+            </span>
+            {label}
+          </Link>
         )}
       </nav>
     </div>
