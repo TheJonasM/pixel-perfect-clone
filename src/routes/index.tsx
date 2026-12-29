@@ -5,6 +5,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { Icon } from "@/components/Icon";
 import { Logo, MobileMenu, ThemeToggle } from "@/components/AppShell";
+import { TerritorySelector } from "@/components/TerritorySelector";
 import { AlertCard } from "@/components/AlertCard";
 import { ALERTS, MOCK_STATS } from "@/lib/data";
 import pet1 from "@/assets/pet-1.jpg";
@@ -74,6 +75,7 @@ function Landing() {
           <Link to="/panel" className="hover:text-foreground">Panel</Link>
         </nav>
         <div className="flex items-center gap-2">
+          <TerritorySelector />
           <ThemeToggle />
           <Link to="/login" className="rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-muted">Acceso</Link>
           <Link to="/radar" className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">Abrir aplicación</Link>
@@ -110,14 +112,14 @@ function Landing() {
           <div className="animate-float glass absolute left-0 top-6 w-60 rounded-3xl p-3 shadow-float">
             <img src={pet1} alt="Max, perro golden retriever" className="aspect-[4/3] w-full rounded-2xl object-cover" width={816} height={816} />
             <div className="mt-3 flex items-center justify-between px-1">
-              <div><div className="font-extrabold">Max</div><div className="text-xs text-muted-foreground">Perdido · Chapinero · 1,2 km</div></div>
+              <div><div className="font-extrabold">Luna</div><div className="text-xs text-muted-foreground">Perdida · Parque Principal · La Ceja</div></div>
               <span className="rounded-full bg-coral/15 px-2 py-0.5 text-[11px] font-bold text-coral">URGENTE</span>
             </div>
           </div>
           <div className="animate-float glass absolute bottom-6 right-0 w-56 rounded-3xl p-3 shadow-float" style={{ animationDelay: "1.5s" }}>
             <img src={pet2} alt="Luna, gata atigrada" className="aspect-[4/3] w-full rounded-2xl object-cover" width={816} height={816} />
             <div className="mt-3 flex items-center justify-between px-1">
-              <div><div className="font-extrabold">Luna</div><div className="text-xs text-muted-foreground">Encontrada hoy</div></div>
+              <div><div className="font-extrabold">Milo</div><div className="text-xs text-muted-foreground">Encontrado · San Cayetano</div></div>
               <span className="rounded-full bg-mint/15 px-2 py-0.5 text-[11px] font-bold text-mint">ENCONTRADA</span>
             </div>
           </div>

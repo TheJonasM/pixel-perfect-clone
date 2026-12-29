@@ -7,6 +7,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { Icon } from "./Icon";
+import { TerritorySelector } from "@/components/TerritorySelector";
 import { initials, useSession } from "@/hooks/use-session";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 import {
@@ -166,6 +167,7 @@ export function AppShell({ children, fullBleed }: { children: ReactNode; fullBle
         </div>
         <HeaderSearch />
         <div className="flex items-center gap-1 justify-self-end">
+          <TerritorySelector />
           <Link to="/report" className="hidden items-center gap-2 rounded-xl bg-brand px-3 py-2 text-sm font-bold text-primary-foreground sm:flex dark:text-navy"><Icon icon={faBullhorn} />+ Reportar</Link>
           <ThemeToggle />
           <UserMenu />

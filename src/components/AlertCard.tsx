@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { faShareNodes, faPhone, faEye, faLocationDot, faClock, faPaw } from "@fortawesome/free-solid-svg-icons";
 import { Icon } from "./Icon";
+import { PetPhoto } from "./PetPhoto";
 import { PIN_META, STATUS_STYLE, URGENCY_STYLE, type Pin, type Status, type Urgency } from "@/lib/data";
 import { shareReport } from "@/lib/reports";
 
@@ -32,7 +33,7 @@ export function AlertCard({ pin }: { pin: Pin }) {
       <Link to="/alerts/$id" params={{ id: pin.id }} className="block">
         <div className="relative aspect-[4/3] overflow-hidden bg-muted">
           {pin.photo ? (
-            <img src={pin.photo} alt={pin.title} loading="lazy" width={816} height={816}
+            <PetPhoto src={pin.photo} alt={pin.title} loading="lazy" width={816} height={816}
               className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
           ) : (
             <div className="grid h-full w-full place-items-center text-4xl text-muted-foreground"><Icon icon={faPaw} /></div>

@@ -1,6 +1,9 @@
 import pet1 from "@/assets/pet-1.jpg";
 import pet2 from "@/assets/pet-2.jpg";
 import pet3 from "@/assets/pet-3.jpg";
+import { MOCK_ALERTS } from "@/data/mockAlerts";
+import { MOCK_TERRITORIES } from "@/data/mockTerritories";
+import type { AlertStatus } from "@/types/alerts";
 
 export type PinType = "lost" | "found" | "sighting";
 export type Urgency = "low" | "medium" | "high" | "critical";
@@ -31,12 +34,15 @@ export interface Pin {
 }
 
 export const PIN_META: Record<PinType, { label: string; color: string }> = {
-  lost: { label: "Perdido", color: "var(--coral)" },
-  found: { label: "Encontrado", color: "var(--mint)" },
-  sighting: { label: "Avistamiento", color: "var(--amber)" },
+  lost: { label: "Perdida", color: "var(--coral)" },
+  found: { label: "Encontrada", color: "var(--mint)" },
+  sighting: { label: "Avistada", color: "var(--amber)" },
 };
 
-export const CENTER: [number, number] = [4.6533, -74.0836]; // Bogotá
+export const CENTER: [number, number] = [
+  MOCK_TERRITORIES[0]!.center.lat,
+  MOCK_TERRITORIES[0]!.center.lng,
+];
 
 export const URGENCY_STYLE: Record<Urgency, string> = {
   low: "bg-mint/15 text-mint",
@@ -50,152 +56,69 @@ export const STATUS_STYLE: Record<Status, string> = {
   reunited: "bg-mint/15 text-mint",
 };
 
-export const PINS: Pin[] = [
-  {
-    id: "local-max",
-    ownerId: "local-volunteer",
-    type: "lost",
-    lat: 4.6581,
-    lng: -74.0719,
-    title: "Max",
-    subtitle: "Chapinero",
-    description: "Golden retriever visto por última vez cerca del Parque 93.",
-    species: "dog",
-    urgency: "high",
-    status: "active",
-    photo: pet1,
-    photoUrls: [pet1],
-    photoPaths: [],
-    date: "hace 2 h",
-    eventDate: "2026-12-28",
-    createdAt: "2026-12-28T18:00:00.000Z",
-    authorName: "Valentina R.",
-    linkedReportId: null,
-    distanceKm: 1.2,
-  },
-  {
-    id: "local-luna",
-    ownerId: "local-shelter",
-    type: "found",
-    lat: 4.6462,
-    lng: -74.0911,
-    title: "Luna",
-    subtitle: "Teusaquillo",
-    description: "Gata atigrada y amigable encontrada cerca del parque.",
-    species: "cat",
-    urgency: "medium",
-    status: "active",
-    photo: pet2,
-    photoUrls: [pet2],
-    photoPaths: [],
-    date: "hace 5 h",
-    eventDate: "2026-12-28",
-    createdAt: "2026-12-28T15:00:00.000Z",
-    authorName: "Refugio Huellitas",
-    linkedReportId: null,
-    distanceKm: 2.4,
-  },
-  {
-    id: "local-sighting-1",
-    ownerId: "local-volunteer",
-    type: "sighting",
-    lat: 4.664,
-    lng: -74.08,
-    title: "Perro café pequeño",
-    subtitle: "Zona G",
-    description: "Visto caminando hacia el norte, cerca de la avenida principal.",
-    species: "dog",
-    urgency: "low",
-    status: "pending",
-    photo: pet3,
-    photoUrls: [pet3],
-    photoPaths: [],
-    date: "hace 1 día",
-    eventDate: "2026-12-27",
-    createdAt: "2026-12-27T18:00:00.000Z",
-    authorName: "Andrés M.",
-    linkedReportId: null,
-    distanceKm: 3.1,
-  },
-  {
-    id: "local-found-1",
-    ownerId: "local-shelter",
-    type: "found",
-    lat: 4.6389,
-    lng: -74.0784,
-    title: "Milo",
-    subtitle: "La Soledad",
-    description: "Perro joven que está a salvo con una persona voluntaria de la zona.",
-    species: "dog",
-    urgency: "medium",
-    status: "active",
-    photo: pet1,
-    photoUrls: [pet1],
-    photoPaths: [],
-    date: "hace 1 día",
-    eventDate: "2026-12-27",
-    createdAt: "2026-12-27T14:00:00.000Z",
-    authorName: "Persona voluntaria",
-    linkedReportId: null,
-    distanceKm: 4.7,
-  },
-  {
-    id: "local-lost-1",
-    ownerId: "local-volunteer",
-    type: "lost",
-    lat: 4.6742,
-    lng: -74.0887,
-    title: "Nala",
-    subtitle: "Barrios Unidos",
-    description: "Gata gris perdida desde ayer.",
-    species: "cat",
-    urgency: "high",
-    status: "active",
-    photo: pet2,
-    photoUrls: [pet2],
-    photoPaths: [],
-    date: "hace 1 día",
-    eventDate: "2026-12-27",
-    createdAt: "2026-12-27T10:00:00.000Z",
-    authorName: "Persona voluntaria",
-    linkedReportId: null,
-    distanceKm: 6.2,
-  },
-  {
-    id: "local-reunited-1",
-    ownerId: "local-shelter",
-    type: "found",
-    lat: 4.651,
-    lng: -74.077,
-    title: "Toby",
-    subtitle: "Chapinero Alto",
-    description: "Toby ya está en casa con su familia.",
-    species: "dog",
-    urgency: "low",
-    status: "reunited",
-    photo: pet3,
-    photoUrls: [pet3],
-    photoPaths: [],
-    date: "hace 2 días",
-    eventDate: "2026-12-26",
-    createdAt: "2026-12-26T14:00:00.000Z",
-    authorName: "Refugio Huellitas",
-    linkedReportId: null,
-    distanceKm: 2.8,
-  },
-];
+export function relativeDate(iso: string) {
+  const minutes = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
+  if (minutes < 60) return `Hace ${Math.max(1, minutes)} min`;
+  if (minutes < 1440) return `Hace ${Math.floor(minutes / 60)} h`;
+  if (minutes < 2880) return "Ayer";
+  return `Hace ${Math.floor(minutes / 1440)} días`;
+}
+
+export function colombiaDate(iso: string) {
+  return new Intl.DateTimeFormat("es-CO", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "America/Bogota",
+  }).format(new Date(iso));
+}
+
+function alertType(status: AlertStatus): PinType {
+  return status === "sighted" ? "sighting" : status;
+}
+
+function distanceKm(lat: number, lng: number) {
+  const [baseLat, baseLng] = CENTER;
+  const radians = (value: number) => (value * Math.PI) / 180;
+  const dLat = radians(lat - baseLat);
+  const dLng = radians(lng - baseLng);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(baseLat)) * Math.cos(radians(lat)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(6371 * 2 * Math.asin(Math.sqrt(a)) * 10) / 10;
+}
+
+export const PINS: Pin[] = MOCK_ALERTS.map((alert) => ({
+  id: alert.id,
+  ownerId: alert.userId ?? "local-community",
+  type: alertType(alert.status),
+  lat: alert.coordinates.lat,
+  lng: alert.coordinates.lng,
+  title: alert.name,
+  subtitle: alert.location,
+  description: alert.description,
+  species: alert.species,
+  urgency: alert.urgency,
+  status: alert.reviewStatus === "pending" ? "pending" : "active",
+  photo: alert.photo,
+  photoUrls: [alert.photo],
+  photoPaths: [],
+  date: relativeDate(alert.createdAt),
+  eventDate: colombiaDate(alert.eventDate),
+  createdAt: alert.createdAt,
+  authorName: alert.authorName,
+  linkedReportId: null,
+  distanceKm: distanceKm(alert.coordinates.lat, alert.coordinates.lng),
+}));
 
 export const ALERTS = PINS;
 export const MOCK_STATS = [
-  { label: "Mascotas reunidas", value: Math.max(1, PINS.filter((pin) => pin.status === "reunited").length), color: "text-mint" },
-  { label: "Alertas activas", value: Math.max(1, PINS.filter((pin) => pin.status === "active").length), color: "text-coral" },
-  { label: "Personas voluntarias", value: Math.max(1, new Set(PINS.filter((pin) => pin.ownerId === "local-volunteer").map((pin) => pin.authorName)).size), color: "text-violet" },
-  { label: "Organizaciones", value: Math.max(1, new Set(PINS.filter((pin) => pin.ownerId === "local-shelter").map((pin) => pin.ownerId)).size), color: "text-foreground" },
+  { label: "Mascotas encontradas", value: MOCK_ALERTS.filter((alert) => alert.status === "found").length, color: "text-mint" },
+  { label: "Alertas activas", value: MOCK_ALERTS.filter((alert) => alert.reviewStatus === "approved").length, color: "text-coral" },
+  { label: "Personas voluntarias", value: new Set(MOCK_ALERTS.map((alert) => alert.authorName)).size, color: "text-violet" },
+  { label: "Organizaciones", value: new Set(MOCK_ALERTS.filter((alert) => alert.userId?.startsWith("ceja-org")).map((alert) => alert.userId)).size, color: "text-foreground" },
 ];
 
 /** Publicaciones de muestra para la vista de comunidad. */
 export const POSTS = [
-  { id: 1, author: "Valentina R.", group: "Personas rescatistas", time: "hace 12 min", text: "¡Max ya está en casa! 🧡 Después de 9 días, una vecina lo vio cerca del Parque 93. Gracias a todas las personas que compartieron la alerta.", photo: pet1, likes: 1284, comments: 96 },
-  { id: 2, author: "Refugio Huellitas", group: "Refugios", time: "hace 1 h", text: "Recibimos 6 gatos de la zona de inundación de Suba. Buscamos hogares de paso para este fin de semana. ¡Se necesitan personas voluntarias!", photo: pet2, likes: 532, comments: 41 },
-  { id: 3, author: "Andrés M.", group: "Personas voluntarias", time: "hace 3 h", text: "El equipo de recorrido nocturno cubrió 14 km en Teusaquillo. Confirmamos y registramos dos avistamientos.", photo: pet3, likes: 211, comments: 18 },
+  { id: 1, author: "Mariana G.", group: "Personas rescatistas", time: "hace 12 min", text: "Estamos buscando a Luna por el Parque Principal de La Ceja. Si la ves, avísanos por favor.", photo: pet1, likes: 24, comments: 6 },
+  { id: 2, author: "Refugio Patitas", group: "Refugios", time: "hace 1 h", text: "Milo está resguardado en San Cayetano. Ayúdanos a encontrar a su familia compartiendo su alerta.", photo: pet2, likes: 18, comments: 3 },
+  { id: 3, author: "Andrés M.", group: "Personas voluntarias", time: "hace 3 h", text: "Recorrimos el Sector Centro y registramos un avistamiento. Gracias a quienes ayudan en la búsqueda.", photo: pet3, likes: 11, comments: 2 },
 ];

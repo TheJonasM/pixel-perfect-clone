@@ -9,6 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- UI-only prototype: all content comes from mock data in src/lib/data.ts — no backend logic until requested.
+- UI-only prototype: content comes from local mock data in src/data/ and src/lib/data.ts — no backend logic until requested.
+- Territory selection is shared through src/contexts/TerritoryContext.tsx and persists under pawfinds:v1:territory; alert reads go through src/services/alertsService.ts.
 - Leaflet map is lazy-loaded behind ClientOnly — Leaflet touches window and breaks SSR.
 - Platform pages wrap in components/AppShell (header, sidebar, mobile bottom nav) — one consistent app chrome.
