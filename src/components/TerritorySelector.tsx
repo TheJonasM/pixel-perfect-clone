@@ -73,7 +73,7 @@ export function TerritorySelector() {
           <span className="max-w-36 truncate">{territory.name}</span>
         </button>
         {desktopOpen && (
-          <div className="glass absolute right-0 top-full z-[1100] mt-2 w-72 rounded-2xl p-2 shadow-float">
+          <div className="absolute right-0 top-full z-[1100] mt-2 w-72 rounded-2xl border bg-card p-2 shadow-float">
             <label className="mb-2 flex items-center gap-2 rounded-xl bg-muted px-3 py-2">
               <Icon icon={faMagnifyingGlass} className="text-muted-foreground" />
               <input

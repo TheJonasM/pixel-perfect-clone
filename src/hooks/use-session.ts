@@ -1,25 +1,28 @@
-type LocalUser = {
-  id: string;
-  email: string;
-  user_metadata?: { display_name?: string };
-};
-
-type LocalSession = { user: LocalUser };
-
-function getLocalSession(): LocalSession | null {
-  return null;
-}
+import { useEffect, useState } from "react";
+import { getCurrentUser, SESSION_CHANGE_EVENT } from "@/services/userService";
+import type { UserProfile } from "@/types/user";
 
 export function useSession(): {
-  session: LocalSession | null;
-  user: LocalUser | null;
+  user: UserProfile | null;
   name: string;
-  ready: true;
+  ready: boolean;
 } {
-  const session = getLocalSession();
-  const user = session?.user ?? null;
-  const name = user?.user_metadata?.display_name || user?.email.split("@")[0] || "";
-  return { session, user, name, ready: true };
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const refresh = () => {
+      setUser(getCurrentUser());
+      setReady(true);
+    };
+    refresh();
+    window.addEventListener(SESSION_CHANGE_EVENT, refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener(SESSION_CHANGE_EVENT, refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
+  return { user, name: user?.displayName ?? "", ready };
 }
 
 export function initials(name: string) {

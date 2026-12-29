@@ -48,10 +48,10 @@ const NAV: NavItem[] = [
 export function Logo() {
   return (
     <Link to="/" className="flex items-center gap-2.5 shrink-0">
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-primary-foreground shadow-glow dark:text-navy">
+      <span className="grid h-10 w-10 place-items-center rounded-full bg-brand text-primary-foreground shadow-soft dark:text-navy">
         <Icon icon={faPaw} />
       </span>
-      <span className="text-lg font-extrabold tracking-tight">PawFinds</span>
+      <span className="text-xl font-extrabold tracking-tight">PawFinds</span>
     </Link>
   );
 }
@@ -84,7 +84,7 @@ export function UserMenu() {
       aria-label="Ver perfil"
       className="ml-1 grid h-9 w-9 place-items-center rounded-full bg-brand text-sm font-bold text-primary-foreground dark:text-navy"
     >
-      {initials(name)}
+      {user.photoURL ? <img src={user.photoURL} alt="" className="h-full w-full rounded-full object-cover" /> : initials(name)}
     </Link>
   ) : (
     <Link to="/login" className="ml-1 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-muted">
@@ -95,16 +95,36 @@ export function UserMenu() {
 
 function HeaderSearch() {
   const navigate = useNavigate();
-  const [q, setQ] = useState("");
+  const { pathname, radarQuery } = useRouterState({
+    select: ({ location }) => {
+      const query = location.search["q"];
+      return { pathname: location.pathname, radarQuery: typeof query === "string" ? query : "" };
+    },
+  });
+  const [q, setQ] = useState(radarQuery);
+  useEffect(() => setQ(pathname === "/radar" ? radarQuery : ""), [pathname, radarQuery]);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const query = q.trim();
+    if (pathname === "/radar") return;
     navigate({ to: "/alerts", search: query ? { q: query } : {} });
   };
   return (
     <form onSubmit={submit} className="mx-auto hidden w-full max-w-xl items-center gap-3 rounded-xl bg-muted px-4 py-2.5 text-sm text-muted-foreground md:flex">
       <Icon icon={faMagnifyingGlass} />
-      <input aria-label="Buscar" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Busca mascotas por nombre, zona o descripción…" className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
+      <input
+        aria-label={pathname === "/radar" ? "Buscar alertas del Radar" : "Buscar"}
+        value={q}
+        onChange={(e) => {
+          const value = e.target.value;
+          setQ(value);
+          if (pathname === "/radar") {
+            navigate({ to: "/radar", search: value.trim() ? { q: value } : {}, replace: true });
+          }
+        }}
+        placeholder="Busca mascotas por nombre, zona o descripción…"
+        className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+      />
     </form>
   );
 }
@@ -146,7 +166,7 @@ function NavLink({ item, active = false }: { item: NavItem; active?: boolean }) 
       }`}
     >
       <Icon icon={item.icon} className="w-4" fixedWidth />
-      <span className="flex-1">{item.label}</span>
+      <span className="flex-1 whitespace-nowrap">{item.label}</span>
       {item.soon && (
         <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
           PRONTO
@@ -175,7 +195,7 @@ export function AppShell({ children, fullBleed }: { children: ReactNode; fullBle
       </header>
 
       <div className="flex">
-        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 flex-col gap-0.5 overflow-y-auto border-r bg-sidebar p-3 lg:flex">
+        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 flex-col gap-0.5 overflow-y-auto border-r bg-sidebar p-2.5 lg:flex">
           {NAV.map((item) => (
             <NavLink key={item.to} item={item} active={path === item.to} />
           ))}

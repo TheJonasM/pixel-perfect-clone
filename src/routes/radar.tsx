@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { faArrowLeft, faLocationDot, faMagnifyingGlass, faSliders, faXmark } from "@fortawesome/free-solid-svg-icons";
@@ -15,6 +15,10 @@ import type { AlertStatus, PetAlert, Species } from "@/types/alerts";
 const PetMap = lazy(() => import("@/components/PetMap"));
 
 export const Route = createFileRoute("/radar")({
+  validateSearch: (search: Record<string, unknown>): { q?: string } => {
+    const query = search["q"];
+    return typeof query === "string" ? { q: query } : {};
+  },
   head: () => ({
     meta: [
       { title: "Radar de rescate — PawFinds" },
@@ -44,10 +48,12 @@ function distanceKm(lat: number, lng: number, fromLat: number, fromLng: number) 
 }
 
 function MapPage() {
+  const navigate = useNavigate();
+  const { q } = Route.useSearch();
   const { territory, userCoordinates, locationStatus, requestLocation } = useTerritory();
   const [alerts, setAlerts] = useState<PetAlert[]>([]);
   const [loadError, setLoadError] = useState(false);
-  const [query, setQuery] = useState("");
+  const query = q ?? "";
   const [status, setStatus] = useState<StatusFilter>("all");
   const [species, setSpecies] = useState<SpeciesFilter>("all");
   const [radius, setRadius] = useState<number>(10);
@@ -56,11 +62,7 @@ function MapPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const isGlobal = territory.id === "world";
   const userLocation = userCoordinates;
-  const distanceOrigin = territory.id === "current-location"
-    ? territory.center
-    : isGlobal && userCoordinates
-      ? userCoordinates
-      : territory.center;
+  const distanceOrigin = isGlobal ? userCoordinates : territory.center;
 
   useEffect(() => {
     requestLocation(true);
@@ -98,7 +100,7 @@ function MapPage() {
   const selectedDistance = selectedItem?.distance ?? null;
   const activeFilters = Number(status !== "all") + Number(species !== "all") + Number(!isGlobal && radius !== 10) + Number(query.trim().length > 0);
   const resetFilters = () => {
-    setQuery("");
+    navigate({ to: "/radar", search: {}, replace: true });
     setStatus("all");
     setSpecies("all");
     setRadius(10);
@@ -126,36 +128,34 @@ function MapPage() {
           </ClientOnly>
 
           <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] mx-auto flex max-w-3xl flex-col gap-2">
-            <div className="glass pointer-events-auto flex items-center gap-2 rounded-2xl p-2 shadow-soft">
-              <Icon icon={faMagnifyingGlass} className="ml-2 text-muted-foreground" />
+            <label className="glass pointer-events-auto flex items-center gap-2 rounded-2xl px-3 py-2 shadow-soft md:hidden">
+              <Icon icon={faMagnifyingGlass} className="text-muted-foreground" />
               <input
                 aria-label="Buscar mascota, barrio o sector"
                 placeholder="Buscar mascota, barrio o sector"
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground"
+                onChange={(event) => navigate({ to: "/radar", search: event.target.value.trim() ? { q: event.target.value } : {}, replace: true })}
+                className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
               />
-              <span className="hidden shrink-0 text-xs font-semibold text-muted-foreground sm:inline">{territory.name}</span>
-              <div className="hidden items-center gap-1 border-l pl-2 md:flex">
+            </label>
+            <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+              <div className="glass hidden items-center gap-1 rounded-2xl p-1 shadow-soft md:flex">
                 {STATUS_ORDER.map((item) => (
                   <button
                     key={item}
                     onClick={() => setStatus(status === item ? "all" : item)}
-                    className={`rounded-xl px-2.5 py-2 text-xs font-bold transition ${status === item ? "bg-card shadow-soft" : "hover:bg-card/70"}`}
+                    className={`rounded-xl px-2.5 py-1.5 text-xs font-bold transition ${status === item ? "bg-card shadow-soft" : "hover:bg-card/70"}`}
                     style={status === item ? { color: STATUS_COLOR[item] } : undefined}
                   >
                     {STATUS_LABEL[item]}
                   </button>
                 ))}
               </div>
-              <span className="grid h-8 min-w-8 place-items-center rounded-full bg-primary px-2 text-xs font-bold text-primary-foreground">{filtered.length}</span>
-            </div>
-            <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-              <div className={`glass hidden items-center gap-1 rounded-2xl p-1.5 shadow-soft md:flex ${isGlobal ? "!hidden" : ""}`}>
+              <div className={`glass hidden items-center gap-1 rounded-2xl p-1 shadow-soft md:flex ${isGlobal ? "!hidden" : ""}`}>
                 <Icon icon={faSliders} className="mx-2 text-muted-foreground" />
                 {RADII.map((item) => (
                   <button key={item} onClick={() => setRadius(item)}
-                    className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${radius === item ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{item} km</button>
+                    className={`rounded-xl px-2.5 py-1.5 text-xs font-bold transition ${radius === item ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{item} km</button>
                 ))}
               </div>
               <div className="glass hidden items-center gap-1 rounded-2xl p-1.5 shadow-soft md:flex">
@@ -181,6 +181,7 @@ function MapPage() {
               {activeFilters > 0 && (
                 <button onClick={resetFilters} className="glass rounded-xl px-3 py-2 text-xs font-bold shadow-soft">Limpiar filtros</button>
               )}
+              <span className="glass rounded-xl px-3 py-2 text-xs font-semibold text-muted-foreground shadow-soft">{territory.name} · {filtered.length}</span>
               <div className="glass ml-auto flex rounded-xl p-1 shadow-soft md:hidden">
                 {(["map", "list"] as const).map((item) => (
                   <button key={item} onClick={() => setView(item)} className={`rounded-lg px-3 py-2 text-xs font-bold ${view === item ? "bg-card shadow-soft" : "text-muted-foreground"}`}>

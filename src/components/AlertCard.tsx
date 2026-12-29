@@ -29,8 +29,8 @@ export function AlertCard({ pin }: { pin: Pin }) {
     if (r === "copied") toast.success("Enlace copiado");
   };
   return (
-    <article className="lift group overflow-hidden rounded-3xl border bg-card shadow-soft">
-      <Link to="/alerts/$id" params={{ id: pin.id }} className="block">
+    <article className="lift group flex h-full flex-col overflow-hidden rounded-3xl border bg-card shadow-soft">
+      <Link to="/alerts/$id" params={{ id: pin.id }} className="flex min-h-0 flex-1 flex-col">
         <div className="relative aspect-[4/3] overflow-hidden bg-muted">
           {pin.photo ? (
             <PetPhoto src={pin.photo} alt={pin.title} loading="lazy" width={816} height={816}
@@ -42,25 +42,25 @@ export function AlertCard({ pin }: { pin: Pin }) {
             <span className="glass rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ color: PIN_META[pin.type].color }}>
               ● {PIN_META[pin.type].label}
             </span>
-            <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold capitalize backdrop-blur ${STATUS_STYLE[pin.status]}`}>{STATUS_LABEL[pin.status]}</span>
+            <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold capitalize shadow-soft ring-1 ring-white/70 ${pin.status === "active" ? "bg-navy/90 text-white" : STATUS_STYLE[pin.status]}`}>{STATUS_LABEL[pin.status]}</span>
           </div>
         </div>
-        <div className="p-4 pb-0">
+        <div className="flex flex-1 flex-col p-4 pb-0">
           <div className="flex items-center justify-between gap-2">
             <h3 className="truncate text-lg font-extrabold">{pin.title}</h3>
             <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${URGENCY_STYLE[pin.urgency]}`}>{URGENCY_LABEL[pin.urgency]}</span>
           </div>
           <p className="mt-0.5 text-sm capitalize text-muted-foreground">{SPECIES_LABEL[pin.species]}</p>
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            <span><Icon icon={faLocationDot} className="mr-1 text-coral" />{pin.subtitle} · {pin.distanceKm} km</span>
+          <div className="mt-auto flex flex-col gap-1 pt-3 text-xs text-muted-foreground">
+            <span><Icon icon={faLocationDot} className="mr-1 text-coral" />{pin.subtitle} · {pin.distanceKm === null ? "Distancia no disponible" : `${pin.distanceKm} km`}</span>
             <span><Icon icon={faClock} className="mr-1" />{pin.date}</span>
           </div>
         </div>
       </Link>
-      <div className="grid grid-cols-3 gap-2 p-4">
-        <button onClick={onShare} className="rounded-xl bg-muted py-2 text-xs font-semibold hover:bg-accent hover:text-accent-foreground transition"><Icon icon={faShareNodes} className="mr-1" />Compartir</button>
-        <Link to="/alerts/$id" params={{ id: pin.id }} hash="contact" className="rounded-xl bg-muted py-2 text-center text-xs font-semibold hover:bg-accent hover:text-accent-foreground transition"><Icon icon={faPhone} className="mr-1" />Contactar</Link>
-        <Link to="/report" className="rounded-xl bg-primary py-2 text-center text-xs font-semibold text-primary-foreground transition hover:opacity-90"><Icon icon={faEye} className="mr-1" />Avistamiento</Link>
+      <div className="mt-auto grid grid-cols-3 gap-2 p-4">
+        <button onClick={onShare} className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-muted px-2 text-[11px] font-semibold transition hover:bg-accent hover:text-accent-foreground"><Icon icon={faShareNodes} />Compartir</button>
+        <Link to="/alerts/$id" params={{ id: pin.id }} hash="contact" className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-muted px-2 text-[11px] font-semibold transition hover:bg-accent hover:text-accent-foreground"><Icon icon={faPhone} />Contactar</Link>
+        <Link to="/report" className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-primary px-2 text-[11px] font-semibold text-primary-foreground transition hover:opacity-90"><Icon icon={faEye} />Avistamiento</Link>
       </div>
     </article>
   );

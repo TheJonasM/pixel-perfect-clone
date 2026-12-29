@@ -1,8 +1,9 @@
 import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { AlertCard } from "@/components/AlertCard";
-import { ALERTS, type Status } from "@/lib/data";
+import { pinsForCenter, type Status } from "@/lib/data";
+import { useTerritory } from "@/contexts/TerritoryContext";
 
 export const Route = createFileRoute("/alerts")({
   validateSearch: (search: Record<string, unknown>): { q?: string } => {
@@ -23,12 +24,16 @@ export const Route = createFileRoute("/alerts")({
 function AlertsPage() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [tab, setTab] = useState<"all" | Status>("all");
+  const { territory, userCoordinates } = useTerritory();
+  const center = territory.id === "world" ? userCoordinates : territory.center;
+  const alerts = useMemo(() => pinsForCenter(center), [center]);
   const { q } = Route.useSearch();
   const search = (q ?? "").trim().toLocaleLowerCase("es-CO");
-  const list = ALERTS.filter((alert) => {
+  const list = alerts.filter((alert) => {
     const matchesTab = tab === "all" || alert.status === tab;
     const searchable = `${alert.title} ${alert.subtitle} ${alert.description} ${alert.authorName}`.toLocaleLowerCase("es-CO");
-    return matchesTab && (!search || searchable.includes(search));
+    const matchesTerritory = territory.id === "world" || (alert.distanceKm !== null && alert.distanceKm <= 50);
+    return matchesTerritory && matchesTab && (!search || searchable.includes(search));
   });
   const labels: Record<"all" | Status, string> = {
     all: "Todas",
@@ -45,7 +50,7 @@ function AlertsPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h1 className="text-3xl font-extrabold tracking-tight">Alertas</h1>
-              <p className="text-muted-foreground">{list.length} {list.length === 1 ? "mascota necesita" : "mascotas necesitan"} tu ayuda</p>
+              <p className="text-muted-foreground">{list.length} {list.length === 1 ? "mascota necesita" : "mascotas necesitan"} tu ayuda · {territory.name}</p>
             </div>
             <div className="flex gap-1 rounded-2xl bg-muted p-1">
               {(["all", "pending", "active", "reunited"] as const).map((t) => (

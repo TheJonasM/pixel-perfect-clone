@@ -1,13 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   faPaw, faBullhorn, faMapLocationDot, faSatelliteDish, faUsers, faTruckMedical, faHouseMedical, faArrowRight,
 } from "@fortawesome/free-solid-svg-icons";
 import { Icon } from "@/components/Icon";
-import { Logo, MobileMenu, ThemeToggle } from "@/components/AppShell";
+import { Logo, MobileMenu, ThemeToggle, UserMenu } from "@/components/AppShell";
 import { TerritorySelector } from "@/components/TerritorySelector";
 import { AlertCard } from "@/components/AlertCard";
-import { ALERTS, MOCK_STATS } from "@/lib/data";
+import { MOCK_STATS, pinsForCenter } from "@/lib/data";
+import { useTerritory } from "@/contexts/TerritoryContext";
 import pet1 from "@/assets/pet-1.jpg";
 import pet2 from "@/assets/pet-2.jpg";
 
@@ -44,26 +45,29 @@ function Counter({ to, suffix = "" }: { to: number; suffix?: string }) {
 const STATS = MOCK_STATS;
 
 const FEATURES = [
-  { icon: faSatelliteDish, title: "Radar de rescate", text: "Alertas de mascotas perdidas, encontradas y avistamientos en tu zona." },
-  { icon: faUsers, title: "Red comunitaria", text: "Personas rescatistas, voluntarias y refugios conectados." },
-  { icon: faTruckMedical, title: "Zonas de emergencia", text: "Casos urgentes y zonas de riesgo para apoyar a quienes están cerca." },
-  { icon: faHouseMedical, title: "Refugios y veterinarias", text: "Encuentra lugares de cuidado animal cerca de ti." },
+  { icon: faSatelliteDish, title: "Radar de rescate", text: "Alertas de mascotas perdidas, encontradas y avistamientos en tu zona.", to: "/radar", tone: "bg-violet/15 text-violet" },
+  { icon: faUsers, title: "Red comunitaria", text: "Personas rescatistas, voluntarias y refugios conectados.", to: "/community", tone: "bg-coral/15 text-coral" },
+  { icon: faTruckMedical, title: "Zonas de emergencia", text: "Casos urgentes y zonas de riesgo para apoyar a quienes están cerca.", to: "/alerts", tone: "bg-amber/20 text-amber" },
+  { icon: faHouseMedical, title: "Refugios y veterinarias", text: "Encuentra lugares de cuidado animal cerca de ti.", to: "/organizations", tone: "bg-mint/15 text-mint" },
 ];
 
 function Landing() {
+  const { territory, userCoordinates } = useTerritory();
+  const center = territory.id === "world" ? userCoordinates : territory.center;
+  const alerts = useMemo(() => pinsForCenter(center), [center]);
   return (
     <div className="relative min-h-screen overflow-hidden">
       {/* background */}
       <div className="bg-hero pointer-events-none absolute inset-0" />
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-        {Array.from({ length: 14 }).map((_, i) => (
+        {Array.from({ length: 18 }).map((_, i) => (
           <Icon key={i} icon={faPaw}
-            className="animate-drift absolute text-violet/20"
-            style={{ left: `${(i * 37) % 100}%`, bottom: "-40px", fontSize: 12 + (i % 4) * 8, animationDelay: `${i * 1.1}s`, animationDuration: `${12 + (i % 5) * 3}s` }} />
+            className={`paw-footprint animate-paw-step absolute ${i % 2 === 0 ? "text-violet/55" : "text-coral/50"}`}
+            style={{ left: `${10 + Math.floor(i / 2) * 4.5 + (i % 2 ? 2 : 0)}%`, top: `${7 + i * 4.5}%`, rotate: i % 2 ? "12deg" : "-12deg", fontSize: `${14 + (i % 3) * 3}px`, animationDelay: `${i * 0.38}s` }} />
         ))}
       </div>
 
-      <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
+      <header className="relative z-50 mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
         <div className="flex items-center gap-2">
           <MobileMenu />
           <Logo />
@@ -77,7 +81,7 @@ function Landing() {
         <div className="flex items-center gap-2">
           <TerritorySelector />
           <ThemeToggle />
-          <Link to="/login" className="rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-muted">Acceso</Link>
+          <UserMenu />
           <Link to="/radar" className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">Abrir aplicación</Link>
         </div>
       </header>
@@ -109,25 +113,25 @@ function Landing() {
           <div className="absolute inset-0 m-auto h-80 w-80 rounded-full border border-violet/30" />
           <div className="absolute inset-0 m-auto h-56 w-56 rounded-full border border-coral/30" />
           <div className="animate-ping-slow absolute inset-0 m-auto h-24 w-24 rounded-full bg-coral/30" />
-          <div className="animate-float glass absolute left-0 top-6 w-60 rounded-3xl p-3 shadow-float">
-            <img src={pet1} alt="Max, perro golden retriever" className="aspect-[4/3] w-full rounded-2xl object-cover" width={816} height={816} />
+          <div className="animate-float glass absolute left-0 top-6 z-10 w-60 rounded-3xl p-3 shadow-float">
+            <img src={pet1} alt="Luna, perra de pelaje claro" className="aspect-[4/3] w-full rounded-2xl object-cover" width={816} height={816} />
             <div className="mt-3 flex items-center justify-between px-1">
-              <div><div className="font-extrabold">Luna</div><div className="text-xs text-muted-foreground">Perdida · Parque Principal · La Ceja</div></div>
+              <div><div className="font-extrabold">Luna</div><div className="text-xs text-muted-foreground">Perdida · cerca de ti</div></div>
               <span className="rounded-full bg-coral/15 px-2 py-0.5 text-[11px] font-bold text-coral">URGENTE</span>
             </div>
           </div>
-          <div className="animate-float glass absolute bottom-6 right-0 w-56 rounded-3xl p-3 shadow-float" style={{ animationDelay: "1.5s" }}>
-            <img src={pet2} alt="Luna, gata atigrada" className="aspect-[4/3] w-full rounded-2xl object-cover" width={816} height={816} />
+          <div className="animate-float glass absolute bottom-6 right-0 z-10 w-56 rounded-3xl p-3 shadow-float" style={{ animationDelay: "1.5s" }}>
+            <img src={pet2} alt="Milo, gato naranja" className="aspect-[4/3] w-full rounded-2xl object-cover" width={816} height={816} />
             <div className="mt-3 flex items-center justify-between px-1">
-              <div><div className="font-extrabold">Milo</div><div className="text-xs text-muted-foreground">Encontrado · San Cayetano</div></div>
-              <span className="rounded-full bg-mint/15 px-2 py-0.5 text-[11px] font-bold text-mint">ENCONTRADA</span>
+              <div><div className="font-extrabold">Milo</div><div className="text-xs text-muted-foreground">Encontrado · cerca de ti</div></div>
+              <span className="rounded-full bg-mint/15 px-2 py-0.5 text-[11px] font-bold text-mint">ENCONTRADO</span>
             </div>
           </div>
         </div>
       </section>
 
       <section className="relative z-10 mx-auto max-w-7xl px-5">
-        <div className="glass grid grid-cols-2 gap-6 rounded-3xl p-8 shadow-soft md:grid-cols-4">
+        <div className="glass grid grid-cols-2 gap-4 rounded-3xl p-8 shadow-soft md:grid-cols-4">
           {STATS.map((s) => (
             <div key={s.label}>
               <div className={`text-3xl font-extrabold tracking-tight sm:text-4xl ${s.color}`}><Counter to={s.value} /></div>
@@ -135,28 +139,29 @@ function Landing() {
             </div>
           ))}
         </div>
+        <p className="mt-3 text-right text-xs text-muted-foreground">Datos de demostración</p>
       </section>
 
       <section className="relative z-10 mx-auto max-w-7xl px-5 py-24">
         <h2 className="max-w-2xl text-4xl font-extrabold tracking-tight">Una comunidad para cada rescate.</h2>
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map((f) => (
-            <div key={f.title} className="lift rounded-3xl border bg-card p-6 shadow-soft">
-              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-accent text-lg text-accent-foreground"><Icon icon={f.icon} /></span>
+            <Link key={f.title} to={f.to} className="lift block rounded-3xl border bg-card p-6 shadow-soft">
+              <span className={`grid h-12 w-12 place-items-center rounded-full text-lg ${f.tone}`}><Icon icon={f.icon} /></span>
               <h3 className="mt-5 text-lg font-bold">{f.title}</h3>
               <p className="mt-2 text-sm text-muted-foreground">{f.text}</p>
-            </div>
+            </Link>
           ))}
         </div>
       </section>
 
       <section className="relative z-10 mx-auto max-w-7xl px-5 pb-24">
         <div className="flex items-end justify-between">
-          <h2 className="text-3xl font-extrabold tracking-tight">Alertas cerca de ti</h2>
+          <h2 className="text-3xl font-extrabold tracking-tight">Alertas de mascotas cerca de ti · {territory.name}</h2>
           <Link to="/alerts" className="text-sm font-semibold text-coral">Ver todas las alertas <Icon icon={faArrowRight} /></Link>
         </div>
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {ALERTS.slice(0, 4).map((p) => <AlertCard key={p.id} pin={p} />)}
+          {alerts.slice(0, 4).map((p) => <AlertCard key={p.id} pin={p} />)}
         </div>
       </section>
 

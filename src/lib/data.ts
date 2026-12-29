@@ -3,7 +3,7 @@ import pet2 from "@/assets/pet-2.jpg";
 import pet3 from "@/assets/pet-3.jpg";
 import { MOCK_ALERTS } from "@/data/mockAlerts";
 import { MOCK_TERRITORIES } from "@/data/mockTerritories";
-import type { AlertStatus } from "@/types/alerts";
+import type { AlertStatus, Coordinates } from "@/types/alerts";
 
 export type PinType = "lost" | "found" | "sighting";
 export type Urgency = "low" | "medium" | "high" | "critical";
@@ -30,7 +30,7 @@ export interface Pin {
   createdAt: string;
   authorName: string;
   linkedReportId: string | null;
-  distanceKm: number;
+  distanceKm: number | null;
 }
 
 export const PIN_META: Record<PinType, { label: string; color: string }> = {
@@ -76,8 +76,8 @@ function alertType(status: AlertStatus): PinType {
   return status === "sighted" ? "sighting" : status;
 }
 
-function distanceKm(lat: number, lng: number) {
-  const [baseLat, baseLng] = CENTER;
+function distanceKm(lat: number, lng: number, center: Coordinates) {
+  const { lat: baseLat, lng: baseLng } = center;
   const radians = (value: number) => (value * Math.PI) / 180;
   const dLat = radians(lat - baseLat);
   const dLng = radians(lng - baseLng);
@@ -105,10 +105,18 @@ export const PINS: Pin[] = MOCK_ALERTS.map((alert) => ({
   createdAt: alert.createdAt,
   authorName: alert.authorName,
   linkedReportId: null,
-  distanceKm: distanceKm(alert.coordinates.lat, alert.coordinates.lng),
+  distanceKm: distanceKm(alert.coordinates.lat, alert.coordinates.lng, { lat: CENTER[0], lng: CENTER[1] }),
 }));
 
 export const ALERTS = PINS;
+
+export function pinsForCenter(center: Coordinates | null): Pin[] {
+  return PINS.map((pin) => ({
+    ...pin,
+    distanceKm: center ? distanceKm(pin.lat, pin.lng, center) : null,
+  }));
+}
+
 export const MOCK_STATS = [
   { label: "Mascotas encontradas", value: MOCK_ALERTS.filter((alert) => alert.status === "found").length, color: "text-mint" },
   { label: "Alertas activas", value: MOCK_ALERTS.filter((alert) => alert.reviewStatus === "approved").length, color: "text-coral" },
