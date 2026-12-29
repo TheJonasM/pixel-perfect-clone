@@ -1,5 +1,4 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   faPaw, faMagnifyingGlass, faMoon, faSun, faGauge, faMapLocationDot,
@@ -8,7 +7,6 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { Icon } from "./Icon";
-import { supabase } from "@/integrations/supabase/client";
 import { initials, useSession } from "@/hooks/use-session";
 
 type NavItem = { label: string; icon: IconDefinition; to?: "/dashboard" | "/map" | "/alerts" | "/community" | "/my-reports" };
@@ -59,7 +57,6 @@ export function UserMenu() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-  const qc = useQueryClient();
   useEffect(() => {
     const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("mousedown", h);
@@ -67,11 +64,8 @@ export function UserMenu() {
   }, []);
   if (!ready) return <span className="ml-1 h-9 w-9 animate-pulse rounded-full bg-muted" />;
   if (!user) return <Link to="/auth" className="ml-1 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-muted">Log in</Link>;
-  const signOut = async () => {
+  const signOut = () => {
     setOpen(false);
-    await qc.cancelQueries();
-    qc.removeQueries({ queryKey: ["my-reports"] });
-    await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
   };
   return (
