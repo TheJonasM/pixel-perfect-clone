@@ -4,7 +4,7 @@ import { MOCK_TERRITORIES } from "@/data/mockTerritories";
 import { getAlertById, getAlerts, getAlertsByUser } from "@/services/alertsService";
 
 describe("mock alerts service", () => {
-  it("provides twelve La Ceja signals with the requested status counts and unique photos", async () => {
+  it("provides twelve mock signals with the requested status counts and unique photos", async () => {
     const alerts = await getAlerts();
     const counts = alerts.reduce(
       (result, alert) => ({ ...result, [alert.status]: result[alert.status] + 1 }),
@@ -24,8 +24,13 @@ describe("mock alerts service", () => {
     await expect(getAlertsByUser("ceja-user-1")).resolves.toMatchObject([{ id: "ceja-luna" }]);
   });
 
-  it("starts from La Ceja and exposes the other requested territories", () => {
-    expect(MOCK_TERRITORIES[0]).toMatchObject({ id: "la-ceja", center: { lat: 6.0268, lng: -75.4322 } });
-    expect(MOCK_TERRITORIES.map((territory) => territory.name)).toEqual(["La Ceja", "Rionegro", "El Retiro", "Medellín"]);
+  it("provides a default demo city and global example territories", () => {
+    expect(MOCK_TERRITORIES.find((territory) => territory.id === "la-ceja")).toMatchObject({
+      center: { lat: 6.0268, lng: -75.4322 },
+    });
+    expect(MOCK_TERRITORIES.map((territory) => territory.name)).toEqual([
+      "Todo el mundo", "La Ceja", "Rionegro", "El Retiro", "Medellín", "Bogotá",
+      "Ciudad de México", "Buenos Aires", "Madrid", "Miami",
+    ]);
   });
 });

@@ -21,11 +21,20 @@ function alertIcon(alert: PetAlert, selected: boolean) {
   });
 }
 
-function MapView({ center }: { center: Coordinates }) {
+function locationIcon() {
+  return L.divIcon({
+    className: "",
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
+    html: '<span class="pf-location-marker" aria-label="Tu ubicación"></span>',
+  });
+}
+
+function MapView({ center, zoom }: { center: Coordinates; zoom: number }) {
   const map = useMap();
   useEffect(() => {
-    map.flyTo([center.lat, center.lng], map.getZoom(), { duration: 0.6 });
-  }, [center.lat, center.lng, map]);
+    map.flyTo([center.lat, center.lng], zoom, { duration: 0.6 });
+  }, [center.lat, center.lng, map, zoom]);
   return null;
 }
 
@@ -33,24 +42,35 @@ export default function PetMap({
   alerts,
   center,
   radiusKm,
+  global,
+  userLocation,
+  zoom,
   selectedId,
   onSelect,
 }: {
   alerts: PetAlert[];
   center: Coordinates;
   radiusKm: number;
+  global: boolean;
+  userLocation: Coordinates | null;
+  zoom: number;
   selectedId: string | null;
   onSelect: (alert: PetAlert) => void;
 }) {
   return (
-    <MapContainer center={[center.lat, center.lng]} zoom={14} zoomControl={false} className="h-full w-full">
-      <MapView center={center} />
+    <MapContainer center={[center.lat, center.lng]} zoom={zoom} zoomControl={false} className="h-full w-full">
+      <MapView center={center} zoom={zoom} />
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      <Circle center={[center.lat, center.lng]} radius={radiusKm * 1000}
-        pathOptions={{ color: "#8B5CF6", weight: 1.5, fillColor: "#8B5CF6", fillOpacity: 0.06, dashArray: "6 6" }} />
+      {!global && <Circle center={[center.lat, center.lng]} radius={radiusKm * 1000}
+        pathOptions={{ color: "#8B5CF6", weight: 1.5, fillColor: "#8B5CF6", fillOpacity: 0.06, dashArray: "6 6" }} />}
+      {userLocation && (
+        <Marker position={[userLocation.lat, userLocation.lng]} icon={locationIcon()} zIndexOffset={1000}>
+          <Popup>Tu ubicación</Popup>
+        </Marker>
+      )}
       {alerts.map((alert) => (
         <Marker
           key={alert.id}

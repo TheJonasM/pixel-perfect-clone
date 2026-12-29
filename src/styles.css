@@ -179,6 +179,10 @@
   color: oklch(1 0 0); font-size: 12px; border: 3px solid oklch(1 0 0); box-shadow: var(--shadow-soft);
 }
 .pf-marker-selected .dot { inset: 0; border-width: 4px; box-shadow: 0 0 0 5px oklch(0.606 0.219 292.7 / .24), var(--shadow-float); }
+.pf-location-marker {
+  display: block; width: 18px; height: 18px; border: 3px solid white; border-radius: 9999px;
+  background: #4285f4; box-shadow: 0 0 0 7px rgb(66 133 244 / 18%), 0 2px 8px rgb(15 23 42 / 35%);
+}
 .pf-marker .ring { position: absolute; inset: 4px; border-radius: 9999px; animation: ping-slow 2.2s cubic-bezier(0,0,.2,1) infinite; }
 .pf-cluster {
   display: grid; place-items: center; border-radius: 9999px; color: oklch(1 0 0); font-weight: 800;

@@ -18,7 +18,7 @@ export const Route = createFileRoute("/radar")({
   head: () => ({
     meta: [
       { title: "Radar de rescate — PawFinds" },
-      { name: "description", content: "Mapa local de mascotas perdidas, encontradas y avistamientos." },
+      { name: "description", content: "Alertas de mascotas cerca de ti y en todo el mundo." },
       { property: "og:title", content: "Radar de rescate — PawFinds" },
       { property: "og:description", content: "Explora alertas de mascotas cerca de ti." },
     ],
@@ -44,7 +44,7 @@ function distanceKm(lat: number, lng: number, fromLat: number, fromLng: number) 
 }
 
 function MapPage() {
-  const { territory } = useTerritory();
+  const { territory, userCoordinates, locationStatus, requestLocation } = useTerritory();
   const [alerts, setAlerts] = useState<PetAlert[]>([]);
   const [loadError, setLoadError] = useState(false);
   const [query, setQuery] = useState("");
@@ -54,6 +54,17 @@ function MapPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<ScreenView>("map");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const isGlobal = territory.id === "world";
+  const userLocation = userCoordinates;
+  const distanceOrigin = territory.id === "current-location"
+    ? territory.center
+    : isGlobal && userCoordinates
+      ? userCoordinates
+      : territory.center;
+
+  useEffect(() => {
+    requestLocation(true);
+  }, [requestLocation]);
 
   useEffect(() => {
     let active = true;
@@ -68,22 +79,24 @@ function MapPage() {
 
   const nearby = useMemo(() => alerts.map((alert) => ({
     alert,
-    distance: distanceKm(alert.coordinates.lat, alert.coordinates.lng, territory.center.lat, territory.center.lng),
-  })), [alerts, territory.center.lat, territory.center.lng]);
+    distance: distanceOrigin ? distanceKm(alert.coordinates.lat, alert.coordinates.lng, distanceOrigin.lat, distanceOrigin.lng) : null,
+  })), [alerts, distanceOrigin]);
 
   const filtered = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase("es-CO");
     return nearby.filter(({ alert, distance }) => {
       const searchable = `${alert.name} ${alert.location} ${alert.description}`.toLocaleLowerCase("es-CO");
-      return distance <= radius
+      return (isGlobal || (distance !== null && distance <= radius))
         && (status === "all" || alert.status === status)
         && (species === "all" || alert.species === species)
         && (!normalizedQuery || searchable.includes(normalizedQuery));
     });
-  }, [nearby, query, radius, species, status]);
+  }, [isGlobal, nearby, query, radius, species, status]);
 
-  const selected = filtered.find(({ alert }) => alert.id === selectedId)?.alert ?? null;
-  const activeFilters = Number(status !== "all") + Number(species !== "all") + Number(radius !== 10) + Number(query.trim().length > 0);
+  const selectedItem = filtered.find(({ alert }) => alert.id === selectedId) ?? null;
+  const selected = selectedItem?.alert ?? null;
+  const selectedDistance = selectedItem?.distance ?? null;
+  const activeFilters = Number(status !== "all") + Number(species !== "all") + Number(!isGlobal && radius !== 10) + Number(query.trim().length > 0);
   const resetFilters = () => {
     setQuery("");
     setStatus("all");
@@ -91,7 +104,7 @@ function MapPage() {
     setRadius(10);
     setSelectedId(null);
   };
-  const list = [...filtered].sort((a, b) => a.distance - b.distance);
+  const list = [...filtered].sort((a, b) => (a.distance ?? Number.POSITIVE_INFINITY) - (b.distance ?? Number.POSITIVE_INFINITY));
 
   return (
     <AppShell fullBleed>
@@ -103,6 +116,9 @@ function MapPage() {
                 alerts={filtered.map(({ alert }) => alert)}
                 center={territory.center}
                 radiusKm={radius}
+                global={isGlobal}
+                userLocation={userLocation}
+                zoom={isGlobal ? 2 : 13}
                 selectedId={selectedId}
                 onSelect={(alert) => setSelectedId(alert.id)}
               />
@@ -135,7 +151,7 @@ function MapPage() {
               <span className="grid h-8 min-w-8 place-items-center rounded-full bg-primary px-2 text-xs font-bold text-primary-foreground">{filtered.length}</span>
             </div>
             <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-              <div className="glass hidden items-center gap-1 rounded-2xl p-1.5 shadow-soft md:flex">
+              <div className={`glass hidden items-center gap-1 rounded-2xl p-1.5 shadow-soft md:flex ${isGlobal ? "!hidden" : ""}`}>
                 <Icon icon={faSliders} className="mx-2 text-muted-foreground" />
                 {RADII.map((item) => (
                   <button key={item} onClick={() => setRadius(item)}
@@ -158,7 +174,7 @@ function MapPage() {
                 </SheetTrigger>
                 <SheetContent side="bottom" className="rounded-t-3xl p-5">
                   <SheetTitle className="text-left">Filtrar señales</SheetTitle>
-                  <FilterChoices status={status} setStatus={setStatus} species={species} setSpecies={setSpecies} radius={radius} setRadius={setRadius} />
+                  <FilterChoices status={status} setStatus={setStatus} species={species} setSpecies={setSpecies} radius={radius} setRadius={setRadius} global={isGlobal} />
                   <button onClick={resetFilters} className="mt-4 w-full rounded-xl bg-muted py-3 text-sm font-bold">Limpiar filtros</button>
                 </SheetContent>
               </Sheet>
@@ -172,6 +188,15 @@ function MapPage() {
                   </button>
                 ))}
               </div>
+              {(locationStatus === "denied" || locationStatus === "failed" || locationStatus === "unavailable") && (
+                <p role="status" className="glass pointer-events-auto w-fit rounded-xl px-3 py-2 text-xs text-muted-foreground shadow-soft">
+                  {locationStatus === "unavailable"
+                    ? "La ubicación no está disponible en este navegador. Puedes elegir una ciudad."
+                    : locationStatus === "denied"
+                      ? "Ubicación no compartida; puedes elegir una ciudad o Todo el mundo."
+                      : "No pudimos obtener tu ubicación; puedes elegir una ciudad o Todo el mundo."}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -180,9 +205,9 @@ function MapPage() {
           {loadError ? (
             <StateBox kind="error" title="No cargaron las señales" text="Intenta recargar la página para volver a consultar el Radar." />
           ) : selected ? (
-            <Detail alert={selected} distance={distanceKm(selected.coordinates.lat, selected.coordinates.lng, territory.center.lat, territory.center.lng)} onClose={() => setSelectedId(null)} />
+            <Detail alert={selected} distance={selectedDistance} onClose={() => setSelectedId(null)} />
           ) : (
-            <Summary items={list} radius={radius} territoryName={territory.name} onPick={(alert) => setSelectedId(alert.id)} />
+            <Summary items={list} radius={radius} territoryName={territory.name} global={isGlobal} onPick={(alert) => setSelectedId(alert.id)} />
           )}
         </aside>
       </div>
@@ -192,6 +217,7 @@ function MapPage() {
 
 function FilterChoices({
   status, setStatus, species, setSpecies, radius, setRadius,
+  global,
 }: {
   status: StatusFilter;
   setStatus: (value: StatusFilter) => void;
@@ -199,6 +225,7 @@ function FilterChoices({
   setSpecies: (value: SpeciesFilter) => void;
   radius: number;
   setRadius: (value: number) => void;
+  global: boolean;
 }) {
   return (
     <div className="mt-5 space-y-5">
@@ -208,9 +235,9 @@ function FilterChoices({
       <FilterGroup title="Especie">
         {(["all", "dog", "cat", "other"] as const).map((item) => <FilterButton key={item} active={species === item} onClick={() => setSpecies(item)}>{item === "all" ? "Todas" : SPECIES_LABEL[item]}</FilterButton>)}
       </FilterGroup>
-      <FilterGroup title="Distancia">
+      {!global && <FilterGroup title="Distancia">
         {RADII.map((item) => <FilterButton key={item} active={radius === item} onClick={() => setRadius(item)}>{item} km</FilterButton>)}
-      </FilterGroup>
+      </FilterGroup>}
     </div>
   );
 }
@@ -224,16 +251,17 @@ function FilterButton({ active, onClick, children }: { active: boolean; onClick:
 }
 
 function Summary({
-  items, radius, territoryName, onPick,
+  items, radius, territoryName, global, onPick,
 }: {
-  items: Array<{ alert: PetAlert; distance: number }>;
+  items: Array<{ alert: PetAlert; distance: number | null }>;
   radius: number;
   territoryName: string;
+  global: boolean;
   onPick: (alert: PetAlert) => void;
 }) {
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{territoryName} · Radio de {radius} km</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{global ? territoryName : `${territoryName} · Radio de ${radius} km`}</p>
       <h2 className="mt-1 text-2xl font-extrabold">{items.length} {items.length === 1 ? "señal" : "señales"}</h2>
       <div className="mt-4 grid grid-cols-3 gap-2">
         {STATUS_ORDER.map((item) => (
@@ -260,7 +288,7 @@ function Summary({
                   <div className="truncate text-sm font-bold">{alert.name}</div>
                   <div className="text-xs text-muted-foreground">{STATUS_LABEL[alert.status]} · {alert.location}</div>
                 </div>
-                <span className="text-xs font-semibold text-muted-foreground">{distance} km</span>
+                <span className="text-xs font-semibold text-muted-foreground">{global ? distance === null ? "Global" : `${distance} km` : `${distance ?? "—"} km`}</span>
               </button>
             </li>
           ))}
@@ -270,7 +298,7 @@ function Summary({
   );
 }
 
-function Detail({ alert, distance, onClose }: { alert: PetAlert; distance: number; onClose: () => void }) {
+function Detail({ alert, distance, onClose }: { alert: PetAlert; distance: number | null; onClose: () => void }) {
   return (
     <div>
       <div className="flex items-center justify-between">
@@ -282,7 +310,7 @@ function Detail({ alert, distance, onClose }: { alert: PetAlert; distance: numbe
         <h2 className="truncate text-2xl font-extrabold">{alert.name}</h2>
         <span className="rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ color: STATUS_COLOR[alert.status], backgroundColor: `color-mix(in srgb, ${STATUS_COLOR[alert.status]} 14%, transparent)` }}>{STATUS_LABEL[alert.status]}</span>
       </div>
-      <p className="mt-2 text-sm text-muted-foreground">{SPECIES_LABEL[alert.species]} · <Icon icon={faLocationDot} className="text-coral" /> {alert.location} · {distance} km</p>
+      <p className="mt-2 text-sm text-muted-foreground">{SPECIES_LABEL[alert.species]} · <Icon icon={faLocationDot} className="text-coral" /> {alert.location} · {distance === null ? "Distancia no disponible" : `${distance} km`}</p>
       <p className="mt-3 text-sm">{alert.description}</p>
       <p className="mt-3 text-xs text-muted-foreground">{relativeDate(alert.createdAt)} · {colombiaDate(alert.createdAt)}</p>
       <Link to="/alerts/$id" params={{ id: alert.id }} className="mt-5 block rounded-xl bg-primary px-4 py-3 text-center text-sm font-bold text-primary-foreground">Ver detalle</Link>

@@ -10,6 +10,6 @@
 <!-- LOVABLE:END -->
 
 - UI-only prototype: content comes from local mock data in src/data/ and src/lib/data.ts — no backend logic until requested.
-- Territory selection is shared through src/contexts/TerritoryContext.tsx and persists under pawfinds:v1:territory; alert reads go through src/services/alertsService.ts.
+- Global territory selection is shared through src/contexts/TerritoryContext.tsx and persists under pawfinds:v1:territory; Radar geolocation is optional and alert reads go through src/services/alertsService.ts.
 - Leaflet map is lazy-loaded behind ClientOnly — Leaflet touches window and breaks SSR.
 - Platform pages wrap in components/AppShell (header, sidebar, mobile bottom nav) — one consistent app chrome.

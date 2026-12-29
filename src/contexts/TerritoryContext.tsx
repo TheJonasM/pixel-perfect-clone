@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DEFAULT_TERRITORY_ID, MOCK_TERRITORIES, type Territory } from "@/data/mockTerritories";
 import type { Coordinates } from "@/types/alerts";
 
@@ -6,16 +6,24 @@ export const TERRITORY_STORAGE_KEY = "pawfinds:v1:territory";
 
 interface TerritoryContextValue {
   territory: Territory;
+  userCoordinates: Coordinates | null;
   chooseTerritory: (id: string) => void;
-  useCoordinates: (coordinates: Coordinates) => void;
+  locationStatus: LocationStatus;
+  requestLocation: (automatic?: boolean) => void;
 }
+
+export type LocationStatus = "idle" | "requesting" | "available" | "denied" | "failed" | "unavailable";
+const PERMISSION_DENIED = 1;
 
 const TerritoryContext = createContext<TerritoryContextValue | null>(null);
 
 export function TerritoryProvider({ children }: { children: ReactNode }) {
   const [territoryId, setTerritoryId] = useState(DEFAULT_TERRITORY_ID);
   const [locationOverride, setLocationOverride] = useState<Coordinates | null>(null);
+  const [userCoordinates, setUserCoordinates] = useState<Coordinates | null>(null);
+  const [locationStatus, setLocationStatus] = useState<LocationStatus>("idle");
   const [ready, setReady] = useState(false);
+  const automaticRequestStarted = useRef(false);
 
   useEffect(() => {
     try {
@@ -42,21 +50,49 @@ export function TerritoryProvider({ children }: { children: ReactNode }) {
     return {
       ...selected,
       id: "current-location",
-      name: "Tu ubicación",
+      name: "Mi ubicación",
       municipality: "Ubicación actual",
       center: locationOverride,
     };
   }, [locationOverride, territoryId]);
 
+  const chooseTerritory = useCallback((id: string) => {
+    if (!MOCK_TERRITORIES.some((item) => item.id === id)) return;
+    setLocationOverride(null);
+    setTerritoryId(id);
+  }, []);
+
+  const requestLocation = useCallback((automatic = false) => {
+    if (automatic) {
+      if (automaticRequestStarted.current) return;
+      automaticRequestStarted.current = true;
+    }
+    if (!navigator.geolocation) {
+      setLocationStatus("unavailable");
+      return;
+    }
+    setLocationStatus("requesting");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const coordinates = { lat: coords.latitude, lng: coords.longitude };
+        setUserCoordinates(coordinates);
+        setLocationOverride(coordinates);
+        setLocationStatus("available");
+      },
+      (error) => {
+        setLocationStatus(error.code === PERMISSION_DENIED ? "denied" : "failed");
+      },
+      { enableHighAccuracy: false, timeout: 12_000, maximumAge: 60_000 },
+    );
+  }, []);
+
   const value = useMemo<TerritoryContextValue>(() => ({
     territory,
-    chooseTerritory: (id) => {
-      if (!MOCK_TERRITORIES.some((item) => item.id === id)) return;
-      setLocationOverride(null);
-      setTerritoryId(id);
-    },
-    useCoordinates: (coordinates) => setLocationOverride(coordinates),
-  }), [territory]);
+    userCoordinates,
+    chooseTerritory,
+    locationStatus,
+    requestLocation,
+  }), [chooseTerritory, locationStatus, requestLocation, territory, userCoordinates]);
 
   return <TerritoryContext.Provider value={value}>{children}</TerritoryContext.Provider>;
 }

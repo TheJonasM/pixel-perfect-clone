@@ -86,7 +86,7 @@ function Landing() {
         <div>
           <span className="glass inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold">
             <span className="relative flex h-2 w-2"><span className="animate-ping-slow absolute inset-0 rounded-full bg-mint" /><span className="relative h-2 w-2 rounded-full bg-mint" /></span>
-            {MOCK_STATS[1]!.value} alertas activas en tu comunidad
+            {MOCK_STATS[1]!.value} alertas activas cerca de ti
           </span>
           <h1 className="mt-6 text-5xl font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
             Ayudamos a las mascotas a <span className="text-brand">volver a casa.</span>
