@@ -23,10 +23,13 @@ import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OrganizationsRouteImport } from './routes/organizations'
 import { Route as PanelRouteImport } from './routes/panel'
 import { Route as PetsRouteImport } from './routes/pets'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RadarRouteImport } from './routes/radar'
 import { Route as ReportRouteImport } from './routes/report'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SupportRouteImport } from './routes/support'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VolunteersRouteImport } from './routes/volunteers'
 import { Route as AlertsIdRouteImport } from './routes/alerts.$id'
 import { Route as ProfileEditRouteImport } from './routes/profile.edit'
@@ -101,6 +104,11 @@ const PetsRoute = PetsRouteImport.update({
   path: '/pets',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -119,6 +127,16 @@ const ReportRoute = ReportRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VolunteersRoute = VolunteersRouteImport.update({
@@ -152,10 +170,13 @@ export interface FileRoutesByFullPath {
   '/organizations': typeof OrganizationsRoute
   '/panel': typeof PanelRoute
   '/pets': typeof PetsRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRouteWithChildren
   '/radar': typeof RadarRoute
   '/report': typeof ReportRoute
   '/settings': typeof SettingsRoute
+  '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
   '/volunteers': typeof VolunteersRoute
   '/alerts/$id': typeof AlertsIdRoute
   '/profile/edit': typeof ProfileEditRoute
@@ -175,10 +196,13 @@ export interface FileRoutesByTo {
   '/organizations': typeof OrganizationsRoute
   '/panel': typeof PanelRoute
   '/pets': typeof PetsRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRouteWithChildren
   '/radar': typeof RadarRoute
   '/report': typeof ReportRoute
   '/settings': typeof SettingsRoute
+  '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
   '/volunteers': typeof VolunteersRoute
   '/alerts/$id': typeof AlertsIdRoute
   '/profile/edit': typeof ProfileEditRoute
@@ -199,10 +223,13 @@ export interface FileRoutesById {
   '/organizations': typeof OrganizationsRoute
   '/panel': typeof PanelRoute
   '/pets': typeof PetsRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRouteWithChildren
   '/radar': typeof RadarRoute
   '/report': typeof ReportRoute
   '/settings': typeof SettingsRoute
+  '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
   '/volunteers': typeof VolunteersRoute
   '/alerts/$id': typeof AlertsIdRoute
   '/profile/edit': typeof ProfileEditRoute
@@ -224,10 +251,13 @@ export interface FileRouteTypes {
     | '/organizations'
     | '/panel'
     | '/pets'
+    | '/privacy'
     | '/profile'
     | '/radar'
     | '/report'
     | '/settings'
+    | '/support'
+    | '/terms'
     | '/volunteers'
     | '/alerts/$id'
     | '/profile/edit'
@@ -247,10 +277,13 @@ export interface FileRouteTypes {
     | '/organizations'
     | '/panel'
     | '/pets'
+    | '/privacy'
     | '/profile'
     | '/radar'
     | '/report'
     | '/settings'
+    | '/support'
+    | '/terms'
     | '/volunteers'
     | '/alerts/$id'
     | '/profile/edit'
@@ -270,10 +303,13 @@ export interface FileRouteTypes {
     | '/organizations'
     | '/panel'
     | '/pets'
+    | '/privacy'
     | '/profile'
     | '/radar'
     | '/report'
     | '/settings'
+    | '/support'
+    | '/terms'
     | '/volunteers'
     | '/alerts/$id'
     | '/profile/edit'
@@ -294,10 +330,13 @@ export interface RootRouteChildren {
   OrganizationsRoute: typeof OrganizationsRoute
   PanelRoute: typeof PanelRoute
   PetsRoute: typeof PetsRoute
+  PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRouteWithChildren
   RadarRoute: typeof RadarRoute
   ReportRoute: typeof ReportRoute
   SettingsRoute: typeof SettingsRoute
+  SupportRoute: typeof SupportRoute
+  TermsRoute: typeof TermsRoute
   VolunteersRoute: typeof VolunteersRoute
 }
 
@@ -401,6 +440,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PetsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile': {
       id: '/profile'
       path: '/profile'
@@ -427,6 +473,20 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/volunteers': {
@@ -490,10 +550,13 @@ const rootRouteChildren: RootRouteChildren = {
   OrganizationsRoute: OrganizationsRoute,
   PanelRoute: PanelRoute,
   PetsRoute: PetsRoute,
+  PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRouteWithChildren,
   RadarRoute: RadarRoute,
   ReportRoute: ReportRoute,
   SettingsRoute: SettingsRoute,
+  SupportRoute: SupportRoute,
+  TermsRoute: TermsRoute,
   VolunteersRoute: VolunteersRoute,
 }
 export const routeTree = rootRouteImport

@@ -57,10 +57,12 @@ export function AlertCard({ pin }: { pin: Pin }) {
           </div>
         </div>
       </Link>
-      <div className="mt-auto grid grid-cols-3 gap-2 p-4">
-        <button onClick={onShare} className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-muted px-2 text-[11px] font-semibold transition hover:bg-accent hover:text-accent-foreground"><Icon icon={faShareNodes} />Compartir</button>
-        <Link to="/alerts/$id" params={{ id: pin.id }} hash="contact" className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-muted px-2 text-[11px] font-semibold transition hover:bg-accent hover:text-accent-foreground"><Icon icon={faPhone} />Contactar</Link>
-        <Link to="/report" className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-primary px-2 text-[11px] font-semibold text-primary-foreground transition hover:opacity-90"><Icon icon={faEye} />Avistamiento</Link>
+      <div className="mt-auto flex flex-col gap-2 p-4">
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={onShare} className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-muted px-2 text-[11px] font-semibold transition hover:bg-accent hover:text-accent-foreground"><Icon icon={faShareNodes} />Compartir</button>
+          <Link to="/alerts/$id" params={{ id: pin.id }} hash="contact" className="inline-flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-muted px-2 text-[11px] font-semibold transition hover:bg-accent hover:text-accent-foreground"><Icon icon={faPhone} />Contactar</Link>
+        </div>
+        <Link to="/report" className="inline-flex min-h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-navy px-3 text-[11px] font-semibold text-white transition hover:bg-navy/90 dark:bg-slate-800 dark:hover:bg-slate-700"><Icon icon={faEye} />Reportar avistamiento</Link>
       </div>
     </article>
   );

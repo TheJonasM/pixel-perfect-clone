@@ -4,6 +4,13 @@ export interface UserProfile {
   email: string;
   photoURL: string;
   status: "ACTIVE";
+  phone?: string;
+  city?: string;
+  country?: string;
+  communityRole?: "Tutor" | "Voluntario" | "Rescatista" | "Veterinaria / Refugio";
+  bio?: string;
+  phonePrivate?: boolean;
+  verified?: boolean;
 }
 
 export interface UserSession {

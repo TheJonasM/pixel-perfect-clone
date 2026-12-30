@@ -77,14 +77,17 @@ export function ThemeToggle() {
 }
 
 export function UserMenu() {
-  const { user, name } = useSession();
+  const { user } = useSession();
   return user ? (
     <Link
       to="/profile"
       aria-label="Ver perfil"
-      className="ml-1 grid h-9 w-9 place-items-center rounded-full bg-brand text-sm font-bold text-primary-foreground dark:text-navy"
+      className="ml-1 inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand p-0 text-sm font-bold leading-none text-primary-foreground dark:text-navy"
     >
-      {user.photoURL ? <img src={user.photoURL} alt="" className="h-full w-full rounded-full object-cover" /> : initials(name)}
+      <span className="relative inline-flex h-full w-full items-center justify-center p-0 leading-none">
+        {user.photoURL ? <img src={user.photoURL} alt="" className="absolute inset-0 h-full w-full rounded-full object-cover" /> : initials(user.displayName)}
+        {user.verified && <span title="Verificado" className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full border-2 border-card bg-violet text-[8px] text-white">✓</span>}
+      </span>
     </Link>
   ) : (
     <Link to="/login" className="ml-1 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-muted">
@@ -180,7 +183,7 @@ export function AppShell({ children, fullBleed }: { children: ReactNode; fullBle
   const path = useRouterState({ select: (s) => s.location.pathname });
   return (
     <div className="min-h-screen bg-background">
-      <header className="glass sticky top-0 z-[1000] grid h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-x-0 border-t-0 px-4 lg:px-6">
+      <header className="glass sticky top-0 z-[1000] grid h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-x-0 border-t-0 bg-white/95 backdrop-blur-md px-4 dark:bg-slate-950/95 lg:px-6">
         <div className="flex items-center gap-2">
           <MobileMenu />
           <Logo />

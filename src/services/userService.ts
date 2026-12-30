@@ -49,14 +49,19 @@ export function saveStoredAccounts(accounts: StoredAccount[]): void {
 }
 
 export function updateUserProfile(
-  data: Pick<UserProfile, "displayName" | "photoURL">,
+  data: Partial<Pick<UserProfile, "displayName" | "photoURL" | "phone" | "city" | "country" | "communityRole" | "bio" | "phonePrivate" | "verified">>,
 ): UserProfile {
   const currentUser = getCurrentUser();
   if (!currentUser) throw new Error("Inicia sesión para editar tu perfil.");
-  const displayName = data.displayName.trim();
+  const displayName = (data.displayName ?? currentUser.displayName).trim();
   if (!displayName) throw new Error("Escribe tu nombre para continuar.");
 
-  const profile: UserProfile = { ...currentUser, displayName, photoURL: data.photoURL.trim() };
+  const profile: UserProfile = {
+    ...currentUser,
+    ...data,
+    displayName,
+    photoURL: data.photoURL?.trim() ?? currentUser.photoURL,
+  };
   saveUserProfile(profile);
   const accounts = getStoredAccounts().map((account) => (
     account.profile.uid === profile.uid ? { ...account, profile } : account

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   faPaw, faBullhorn, faMapLocationDot, faSatelliteDish, faUsers, faTruckMedical, faHouseMedical, faArrowRight,
+  faEnvelope, faCircleQuestion,
 } from "@fortawesome/free-solid-svg-icons";
 import { Icon } from "@/components/Icon";
 import { Logo, MobileMenu, ThemeToggle, UserMenu } from "@/components/AppShell";
@@ -11,6 +12,7 @@ import { MOCK_STATS, pinsForCenter } from "@/lib/data";
 import { useTerritory } from "@/contexts/TerritoryContext";
 import pet1 from "@/assets/pet-1.jpg";
 import pet2 from "@/assets/pet-2.jpg";
+import { SOCIAL_LINKS, type BrandIcon } from "@/data/brandLinks";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -51,6 +53,24 @@ const FEATURES = [
   { icon: faHouseMedical, title: "Refugios y veterinarias", text: "Encuentra lugares de cuidado animal cerca de ti.", to: "/organizations", tone: "bg-mint/15 text-mint" },
 ];
 
+function SocialIcon({ name }: { name: BrandIcon }) {
+  const props = { "aria-hidden": true as const, className: "h-[18px] w-[18px]", viewBox: "0 0 24 24", fill: "currentColor" };
+  switch (name) {
+    case "instagram":
+      return <svg {...props}><path d="M7.5 2h9A5.5 5.5 0 0 1 22 7.5v9a5.5 5.5 0 0 1-5.5 5.5h-9A5.5 5.5 0 0 1 2 16.5v-9A5.5 5.5 0 0 1 7.5 2Zm0 2A3.5 3.5 0 0 0 4 7.5v9A3.5 3.5 0 0 0 7.5 20h9a3.5 3.5 0 0 0 3.5-3.5v-9A3.5 3.5 0 0 0 16.5 4h-9Zm4.5 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm5.25-3.25a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z" /></svg>;
+    case "facebook":
+      return <svg {...props}><path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5H17V3.9c-.5-.1-1.5-.2-2.5-.2-2.5 0-4.2 1.5-4.2 4.3V10H7.5v3h2.8v8h3.2Z" /></svg>;
+    case "tiktok":
+      return <svg {...props}><path d="M19.6 7.1a6.9 6.9 0 0 1-4.2-2v9.1a5.6 5.6 0 1 1-5.6-5.6c.4 0 .8 0 1.2.1v3.1a2.6 2.6 0 1 0 1.4 2.3V2h3.1c.3 2.1 1.8 3.8 4.1 4.1v1Z" /></svg>;
+    case "x":
+      return <svg {...props}><path d="M18.9 1.2h3.7l-8.1 9.2L24 22.8h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.2 6.9 6.1-6.9Zm-1.3 19.5h2L6.5 3.2H4.3l13.3 17.5Z" /></svg>;
+    case "whatsapp":
+      return <svg {...props}><path d="M12 2a9.8 9.8 0 0 0-8.5 14.7L2 22l5.5-1.4A9.8 9.8 0 1 0 12 2Zm0 2a7.8 7.8 0 1 1-3.9 14.6l-.6-.3-2.8.7.7-2.7-.4-.7A7.8 7.8 0 0 1 12 4Zm-3.1 3c-.3 0-.7.1-.9.5-.3.3-1 1-1 2.3s1 2.7 1.2 2.9c.1.2 2 3.1 4.8 4.2 2.4.9 2.9.7 3.5.6.5-.1 1.7-.7 1.9-1.3.2-.6.2-1.2.1-1.3-.1-.1-.3-.2-.7-.4l-1.7-.8c-.2-.1-.4-.1-.6.2l-.8 1c-.2.2-.3.2-.6.1a6.4 6.4 0 0 1-1.9-1.2 7.1 7.1 0 0 1-1.3-1.6c-.1-.3 0-.4.1-.6l.5-.6.3-.5c.1-.2 0-.4 0-.5l-.8-1.9c-.2-.5-.5-.7-.8-.7h-.7Z" /></svg>;
+    case "youtube":
+      return <svg {...props}><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z" /></svg>;
+  }
+}
+
 function Landing() {
   const { territory, userCoordinates } = useTerritory();
   const center = territory.id === "world" ? userCoordinates : territory.center;
@@ -60,11 +80,25 @@ function Landing() {
       {/* background */}
       <div className="bg-hero pointer-events-none absolute inset-0" />
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-        {Array.from({ length: 18 }).map((_, i) => (
-          <Icon key={i} icon={faPaw}
-            className={`paw-footprint animate-paw-step absolute ${i % 2 === 0 ? "text-violet/55" : "text-coral/50"}`}
-            style={{ left: `${10 + Math.floor(i / 2) * 4.5 + (i % 2 ? 2 : 0)}%`, top: `${7 + i * 4.5}%`, rotate: i % 2 ? "12deg" : "-12deg", fontSize: `${14 + (i % 3) * 3}px`, animationDelay: `${i * 0.38}s` }} />
-        ))}
+        {Array.from({ length: 14 }).map((_, index) => {
+          const trackIndex = index % 7;
+          const rightTrack = index >= 7;
+          return (
+            <Icon
+              key={index}
+              icon={faPaw}
+              className="paw-footprint animate-paw-step absolute text-[#F43F5E]/[0.22] dark:text-[#8B5CF6]/[0.18]"
+              style={{
+                left: rightTrack ? undefined : `${4 + trackIndex * 2.4 + (trackIndex % 2 ? 1.4 : 0)}%`,
+                right: rightTrack ? `${4 + trackIndex * 2.4 + (trackIndex % 2 ? 1.4 : 0)}%` : undefined,
+                top: `${18 + trackIndex * 10}%`,
+                rotate: trackIndex % 2 ? "12deg" : "-12deg",
+                fontSize: "36px",
+                animationDelay: `${trackIndex * 0.38}s`,
+              }}
+            />
+          );
+        })}
       </div>
 
       <header className="relative z-50 mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
@@ -93,7 +127,7 @@ function Landing() {
             {MOCK_STATS[1]!.value} alertas activas cerca de ti
           </span>
           <h1 className="mt-6 text-5xl font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
-            Ayudamos a las mascotas a <span className="text-brand">volver a casa.</span>
+            Ayudamos a las mascotas a <span className="text-brand">volver a casa</span>.
           </h1>
           <p className="mt-6 max-w-xl text-lg text-muted-foreground">
             Una red de rescate animal impulsada por la comunidad, la tecnología y el cuidado.
@@ -165,8 +199,46 @@ function Landing() {
         </div>
       </section>
 
-      <footer className="relative z-10 border-t py-8 text-center text-sm text-muted-foreground">
-        © 2026 PawFinds · Una red de rescate animal
+      <footer id="pawfinds-footer" className="relative z-10 border-t bg-card/40">
+        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 md:grid-cols-[1.4fr_0.8fr_1fr]">
+          <div>
+            <Logo />
+            <p className="mt-4 max-w-sm text-sm text-muted-foreground">Una red global para ayudar a las mascotas a volver a casa con comunidad, tecnología y cuidado.</p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {SOCIAL_LINKS.map((social) => (
+                <a key={social.label} href={social.href} target="_blank" rel="noreferrer" aria-label={social.label} title={social.label}
+                  className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-muted-foreground transition duration-200 hover:-translate-y-0.5 hover:border-transparent hover:bg-gradient-to-r hover:from-[#F43F5E] hover:to-[#8B5CF6] hover:text-white hover:shadow-glow">
+                  <SocialIcon name={social.icon} />
+                </a>
+              ))}
+            </div>
+          </div>
+          <nav aria-label="Explorar" className="space-y-3 text-sm">
+            <h3 className="font-extrabold">Explorar</h3>
+            <Link to="/radar" className="block text-muted-foreground hover:text-foreground">Radar en vivo</Link>
+            <Link to="/alerts" className="block text-muted-foreground hover:text-foreground">Alertas</Link>
+            <Link to="/report" className="block text-muted-foreground hover:text-foreground">Reportar mascota</Link>
+            <Link to="/community" className="block text-muted-foreground hover:text-foreground">Comunidad</Link>
+          </nav>
+          <div className="flex flex-col gap-2 text-sm">
+            <h3 className="font-extrabold">Contacto y soporte</h3>
+            <a href="mailto:soporte@pawfinds.app" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground"><Icon icon={faEnvelope} className="text-xs" />soporte@pawfinds.app</a>
+            <Link to="/support" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground"><Icon icon={faCircleQuestion} className="text-xs" />Centro de ayuda</Link>
+            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("pawfinds:rastro-open"))}
+              className="mt-2 inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 font-bold transition hover:bg-muted">
+              <span className="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-gradient-to-br from-[#F43F5E] to-[#8B5CF6] p-[1px]">
+                <span className="block h-full w-full overflow-hidden rounded-full bg-card">
+                  <img src="/RASTRO1.jpeg" alt="" className="h-full w-full scale-[1.45] object-cover" />
+                </span>
+              </span>
+              Hablar con Rastro
+            </button>
+          </div>
+        </div>
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 border-t px-5 py-5 text-xs text-muted-foreground md:pr-44">
+          <span>© PawFinds</span>
+          <div className="flex gap-4"><Link to="/privacy">Privacidad</Link><Link to="/terms">Términos</Link></div>
+        </div>
       </footer>
     </div>
   );

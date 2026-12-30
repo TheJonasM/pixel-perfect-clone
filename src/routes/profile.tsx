@@ -51,7 +51,8 @@ function ProfilePage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-4xl">
-        <h1 className="text-3xl font-extrabold tracking-tight">Tu perfil</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">Tu cuenta</h1>
+        {user && <p className="mt-1 text-sm text-muted-foreground">Tutor / Colaborador — coordina rescates de forma segura y mantiene tu identidad actualizada.</p>}
         {!ready ? (
           <div className="mt-6 h-48 animate-pulse rounded-3xl bg-muted" />
         ) : !user ? (
@@ -78,6 +79,7 @@ function ProfilePage() {
                 <h2 className="text-xl font-extrabold">{user.displayName}</h2>
                 <p className="truncate text-sm text-muted-foreground">{user.email}</p>
                 <span className="mt-2 inline-flex rounded-full bg-mint/15 px-2.5 py-1 text-xs font-bold text-mint">{user.status}</span>
+                {user.verified && <span className="ml-2 mt-2 inline-flex rounded-full bg-violet/15 px-2.5 py-1 text-xs font-bold text-violet">✓ Verificado</span>}
               </div>
               <div className="flex gap-2">
                 <Link to="/profile/edit" className="rounded-xl border px-3 py-2 text-sm font-bold">Editar perfil</Link>
@@ -85,6 +87,11 @@ function ProfilePage() {
                   className="rounded-xl bg-muted px-3 py-2 text-sm font-bold">Cerrar sesión</button>
               </div>
             </section>
+
+            <Link to="/pets" className="mt-5 flex items-center justify-between rounded-3xl border bg-card p-5 shadow-soft transition hover:-translate-y-0.5">
+              <div><h2 className="font-extrabold">Mis mascotas</h2><p className="mt-1 text-sm text-muted-foreground">Gestiona razas, edad, tamaño, señas particulares y placa QR/NFC.</p></div>
+              <span className="rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground">Abrir fichas</span>
+            </Link>
 
             <section className="mt-8">
               <h2 className="text-xl font-extrabold">Mis alertas reportadas</h2>

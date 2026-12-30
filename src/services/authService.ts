@@ -13,10 +13,17 @@ export { getCurrentUser, getSession, updateUserProfile } from "@/services/userSe
 const DEMO_ACCOUNT: StoredAccount = {
   profile: {
     uid: "ceja-user-1",
-    displayName: "Valentina Demo",
+    displayName: "Valentina Restrepo",
     email: "valentina@example.com",
     photoURL: "",
     status: "ACTIVE",
+    phone: "",
+    city: "La Ceja",
+    country: "Colombia",
+    communityRole: "Tutor",
+    bio: "Coordinando rescates seguros y cuidando de los peludos de mi comunidad.",
+    phonePrivate: true,
+    verified: false,
   },
   password: "pawfinds123",
 };

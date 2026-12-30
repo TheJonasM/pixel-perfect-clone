@@ -173,29 +173,236 @@
 @keyframes drift { 0% { transform: translateY(0); opacity: 0 } 15% { opacity: .7 } 100% { transform: translateY(-120vh); opacity: 0 } }
 @keyframes paw-step { 0%, 100% { opacity: 0; scale: .8 } 18%, 72% { opacity: .62; scale: 1 } }
 @keyframes ping-slow { 0% { transform: scale(1); opacity: .6 } 100% { transform: scale(3); opacity: 0 } }
+@keyframes rastro-breathe {
+  0%, 100% { opacity: .52; transform: scale(.98); }
+  50% { opacity: .9; transform: scale(1.03); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .animate-paw-step { animation: none; opacity: .34; }
 }
 
 /* Leaflet markers & popups */
-.pf-marker { position: relative; width: 36px; height: 36px; }
-.pf-marker .dot {
-  position: absolute; inset: 4px; border-radius: 9999px; display: grid; place-items: center;
-  color: oklch(1 0 0); font-size: 12px; border: 3px solid oklch(1 0 0); box-shadow: var(--shadow-soft);
+.leaflet-div-icon { background: transparent !important; border: none !important; overflow: visible !important; }
+.pawfinds-radar-ring-1,
+.pawfinds-radar-ring-2,
+.pawfinds-radar-ring-3 {
+  animation: pawfinds-radar-ring-pulse 3.2s ease-in-out infinite;
 }
-.pf-marker-selected .dot { inset: 0; border-width: 4px; box-shadow: 0 0 0 5px oklch(0.606 0.219 292.7 / .24), var(--shadow-float); }
+.pawfinds-radar-ring-1 { animation-delay: 0s; }
+.pawfinds-radar-ring-2 { animation-delay: .7s; }
+.pawfinds-radar-ring-3 { animation-delay: 1.4s; }
+@keyframes pawfinds-radar-ring-pulse {
+  0%, 100% { opacity: .14; stroke-dashoffset: 0; }
+  50% { opacity: .48; stroke-dashoffset: 6px; }
+}
 .pf-location-marker {
-  display: block; width: 18px; height: 18px; border: 3px solid white; border-radius: 9999px;
-  background: #4285f4; box-shadow: 0 0 0 7px rgb(66 133 244 / 18%), 0 2px 8px rgb(15 23 42 / 35%);
+  position: absolute; bottom: 1px; left: 24px; display: block; width: 16px; height: 16px; border: 3px solid white; border-radius: 9999px;
+  background: #2563EB; box-shadow: 0 2px 8px rgb(15 23 42 / 35%);
 }
-.pf-marker .ring { position: absolute; inset: 4px; border-radius: 9999px; animation: ping-slow 2.2s cubic-bezier(0,0,.2,1) infinite; }
-.pf-cluster {
-  display: grid; place-items: center; border-radius: 9999px; color: oklch(1 0 0); font-weight: 800;
-  background-image: var(--gradient-brand); border: 4px solid oklch(1 0 0 / .7); box-shadow: var(--shadow-glow);
+.pf-location-marker-wrap { position: relative; display: block; width: 64px; height: 42px; }
+.pf-location-label {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%); border-radius: 9999px;
+  background: #2563EB; color: white; padding: 2px 8px; font-size: 10px; font-weight: 600; line-height: 1.2;
+  white-space: nowrap; box-shadow: 0 2px 6px rgb(15 23 42 / 24%);
+}
+.pf-location-marker::before {
+  content: ""; position: absolute; inset: -9px; border: 2px solid rgb(37 99 235 / 58%); border-radius: 9999px;
+  animation: pf-location-pulse 2.2s ease-out infinite;
+}
+@keyframes pf-location-pulse {
+  0% { transform: scale(.65); opacity: .8; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-location-marker::before { animation: none; }
 }
 .leaflet-container { font-family: var(--font-sans); background: var(--muted); }
 .leaflet-popup-content-wrapper { border-radius: 1rem; background: var(--card); color: var(--card-foreground); box-shadow: var(--shadow-float); }
 .leaflet-popup-tip { background: var(--card); }
 .leaflet-popup-content { margin: 12px; }
-.dark .leaflet-tile-pane { filter: invert(1) hue-rotate(200deg) brightness(.85) contrast(.9) saturate(.6); }
+.leaflet-tile-pane { filter: saturate(.65) brightness(1.04) contrast(.95); }
+.dark .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.75); }
+.pf-marker {
+  --pf-marker-size: 44px;
+  position: relative;
+  width: var(--pf-marker-size);
+  height: calc(var(--pf-marker-size) + 10px);
+  animation: pf-marker-float 3s ease-in-out infinite;
+  animation-delay: var(--pf-float-delay, 0s);
+}
+.pf-marker:hover { animation-play-state: paused; }
+@keyframes pf-marker-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.pf-marker:hover::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--pf-marker-size) + 10px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--foreground);
+  padding: 6px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: var(--shadow-soft);
+  pointer-events: none;
+}
+.pf-marker-ring {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  width: var(--pf-marker-size);
+  height: var(--pf-marker-size);
+  box-sizing: border-box;
+  border: 3px solid var(--pf-ring);
+  border-radius: 50%;
+  background: white;
+  padding: 2px;
+  box-shadow: 0 4px 12px rgb(15 23 42 / 24%);
+}
+.pf-marker-selected { --pf-marker-size: 52px; z-index: 30; }
+.pf-marker-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 2px solid white;
+  border-radius: 50%;
+  color: var(--pf-ring);
+  background: var(--muted);
+}
+.pf-marker-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.pf-marker-photo > svg { display: block; width: 18px; height: 18px; margin: auto; }
+.pf-marker-pointer {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--pf-marker-size) - 3px);
+  left: calc((var(--pf-marker-size) - 10px) / 2);
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  background: var(--pf-ring);
+  border-right: 2px solid white;
+  border-bottom: 2px solid white;
+}
+.pf-marker-badge {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--pf-marker-size) - 17px);
+  right: -1px;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--pf-ring);
+  color: white;
+}
+.pf-marker-badge svg { width: 10px; height: 10px; fill: currentColor; }
+.pawfinds-pin-ripple {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  width: var(--pf-marker-size);
+  height: var(--pf-marker-size);
+  box-sizing: border-box;
+  border: 2px solid #F43F5E;
+  border-radius: 50%;
+  pointer-events: none;
+  transform-origin: center;
+}
+.pf-marker-lost .pawfinds-pin-ripple { animation: pawfinds-pin-ripple 2.2s ease-out infinite; }
+.pf-marker-status-badge {
+  position: absolute;
+  z-index: 3;
+  top: -2px;
+  right: -2px;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 50%;
+  color: white;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 2px 5px rgb(15 23 42 / 24%);
+}
+.pf-marker-status-sighted { background: #F59E0B; }
+.pf-marker-status-found { background: #10B981; }
+.pf-marker-status-found svg { width: 10px; height: 10px; fill: currentColor; }
+@keyframes pawfinds-pin-ripple {
+  0% { opacity: .6; transform: scale(.9); }
+  100% { opacity: 0; transform: scale(1.85); }
+}
+.pf-cluster {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 50%;
+  color: white;
+  font-size: 13px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #F43F5E, #8B5CF6);
+  box-shadow: 0 4px 12px rgb(15 23 42 / 24%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-marker { animation: none; }
+  .pawfinds-pin-ripple,
+  .pawfinds-radar-ring-1,
+  .pawfinds-radar-ring-2,
+  .pawfinds-radar-ring-3,
+  .pf-location-marker::before { animation: none !important; }
+}
+
+.rastro-launcher { isolation: isolate; }
+.rastro-launcher::before {
+  content: ""; position: absolute; z-index: -1; inset: -5px; border-radius: inherit;
+  background: linear-gradient(115deg, #F43F5E, #8B5CF6); filter: blur(10px);
+  animation: rastro-breathe 3.6s ease-in-out infinite;
+}
+.rastro-stage { isolation: isolate; perspective: 900px; }
+.rastro-stage-visual { transform-style: preserve-3d; transition: transform 180ms ease-out; will-change: transform; }
+.rastro-stage-aura {
+  position: absolute; z-index: 0; width: 76%; height: 135px; left: 50%; top: 34px;
+  transform: translateX(-50%); border-radius: 50%; opacity: .58;
+  background: linear-gradient(115deg, rgb(244 63 94 / 36%), rgb(139 92 246 / 38%));
+  filter: blur(34px); animation: rastro-aura-breathe 4.5s ease-in-out infinite;
+}
+.rastro-stage-aura-active { opacity: .9; animation-duration: 1.7s; }
+.rastro-scene-poster, .rastro-scene-video { z-index: 1; }
+.rastro-scene-poster, .rastro-scene-video {
+  -webkit-mask-image: radial-gradient(ellipse 72% 82% at 50% 50%, black 60%, transparent 100%);
+  mask-image: radial-gradient(ellipse 72% 82% at 50% 50%, black 60%, transparent 100%);
+}
+@keyframes rastro-aura-breathe {
+  0%, 100% { opacity: .5; transform: translateX(-50%) scale(.98); }
+  50% { opacity: .9; transform: translateX(-50%) scale(1.03); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rastro-launcher::before, .rastro-stage-aura { animation: none; }
+  .rastro-stage-visual { transform: none !important; transition: none; }
+}
