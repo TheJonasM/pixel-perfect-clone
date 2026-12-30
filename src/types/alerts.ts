@@ -29,4 +29,15 @@ export interface PetAlert {
   eventDate: string;
   authorName: string;
   updates: AlertUpdate[];
+  breed?: string;
+  approximateAge?: string;
+  size?: "small" | "medium" | "large";
+  distinctiveMarks?: string;
+  temperament?: string;
+  medicalInfo?: string;
+  hasMicrochip?: boolean;
+  additionalNotes?: string;
+  locationPrivacy?: "exact" | "approximate";
+  approxRadiusMeters?: number;
+  publicCoordinates?: Coordinates;
 }

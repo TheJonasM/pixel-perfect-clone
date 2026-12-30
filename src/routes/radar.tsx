@@ -1,23 +1,31 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { faArrowLeft, faChevronLeft, faChevronRight, faLocationDot, faMagnifyingGlass, faSliders, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faChevronLeft, faChevronRight, faLocationDot, faMagnifyingGlass, faShieldHalved, faSliders } from "@fortawesome/free-solid-svg-icons";
 import { AppShell } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
 import { StateBox } from "@/components/StateBox";
 import { PetPhoto } from "@/components/PetPhoto";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useTerritory } from "@/contexts/TerritoryContext";
-import { getAlerts } from "@/services/alertsService";
-import { colombiaDate, relativeDate } from "@/lib/data";
-import type { AlertStatus, PetAlert, Species } from "@/types/alerts";
+import { distanceKm, getAlertPublicCoordinates, getAlerts } from "@/services/alertsService";
+import { relativeDate } from "@/lib/data";
+import type { AlertStatus, Coordinates, PetAlert, Species } from "@/types/alerts";
 
 const PetMap = lazy(() => import("@/components/PetMap"));
 
 export const Route = createFileRoute("/radar")({
-  validateSearch: (search: Record<string, unknown>): { q?: string } => {
+  validateSearch: (search: Record<string, unknown>): { q?: string; alertId?: string; lat?: number; lng?: number } => {
     const query = search["q"];
-    return typeof query === "string" ? { q: query } : {};
+    const alertId = search["alertId"];
+    const lat = typeof search["lat"] === "string" || typeof search["lat"] === "number" ? Number(search["lat"]) : Number.NaN;
+    const lng = typeof search["lng"] === "string" || typeof search["lng"] === "number" ? Number(search["lng"]) : Number.NaN;
+    return {
+      ...(typeof query === "string" ? { q: query } : {}),
+      ...(typeof alertId === "string" ? { alertId } : {}),
+      ...(Number.isFinite(lat) && lat >= -90 && lat <= 90 ? { lat } : {}),
+      ...(Number.isFinite(lng) && lng >= -180 && lng <= 180 ? { lng } : {}),
+    };
   },
   head: () => ({
     meta: [
@@ -39,14 +47,6 @@ const STATUS_LABEL: Record<AlertStatus, string> = { lost: "Perdida", sighted: "A
 const SPECIES_LABEL: Record<Species, string> = { dog: "Perro", cat: "Gato", other: "Otro" };
 const STATUS_COLOR: Record<AlertStatus, string> = { lost: "var(--coral)", sighted: "var(--amber)", found: "var(--mint)" };
 
-function distanceKm(lat: number, lng: number, fromLat: number, fromLng: number) {
-  const radians = (value: number) => (value * Math.PI) / 180;
-  const dLat = radians(lat - fromLat);
-  const dLng = radians(lng - fromLng);
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(fromLat)) * Math.cos(radians(lat)) * Math.sin(dLng / 2) ** 2;
-  return Math.round(6371 * 2 * Math.asin(Math.sqrt(a)) * 10) / 10;
-}
-
 function geolocationErrorMessage(error: GeolocationPositionError) {
   if (error.code === error.PERMISSION_DENIED) {
     return "Permiso denegado: habilita Ubicación para este sitio desde el candado de Chrome y permite el acceso a la ubicación en Windows.";
@@ -64,7 +64,7 @@ const locationPermissionMessage = "Ubicación bloqueada: permite el acceso para 
 
 function MapPage() {
   const navigate = useNavigate();
-  const { q } = Route.useSearch();
+  const { q, alertId, lat, lng } = Route.useSearch();
   const { territory, userCoordinates, locationStatus, requestLocation } = useTerritory();
   const [alerts, setAlerts] = useState<PetAlert[]>([]);
   const [loadError, setLoadError] = useState(false);
@@ -81,19 +81,24 @@ function MapPage() {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [species, setSpecies] = useState<SpeciesFilter>("all");
   const [radius, setRadius] = useState<number>(10);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(alertId ?? null);
   const [view, setView] = useState<ScreenView>("map");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
   const isGlobal = territory.id === "world";
-  const distanceOrigin = isGlobal ? liveUserLocation : territory.center;
+  const distanceOrigin = liveUserLocation ?? territory.center;
+  const linkedCoordinates: Coordinates | null = lat !== undefined && lng !== undefined ? { lat, lng } : null;
 
   useEffect(() => {
     if (!userCoordinates) return;
     liveLocationRef.current = userCoordinates;
     setLiveUserLocation(userCoordinates);
   }, [userCoordinates]);
+
+  useEffect(() => {
+    setSelectedId(alertId ?? null);
+  }, [alertId]);
 
   const startLiveLocation = useCallback(({ centerMap = false }: { centerMap?: boolean } = {}) => {
     if (typeof navigator === "undefined") return;
@@ -197,10 +202,14 @@ function MapPage() {
       void navigator.permissions.query({ name: "geolocation" }).then((permission) => {
         if (disposed) return;
         permissionStatus = permission;
-        if (permission.state === "granted") startLiveLocation({ centerMap: false });
+        if (permission.state === "granted") {
+          requestLocation(false);
+          startLiveLocation({ centerMap: false });
+        }
         else if (permission.state === "denied") setLocationNotice(locationPermissionMessage);
         permissionStatus.onchange = () => {
           if (permission.state === "granted") {
+            requestLocation(false);
             startLiveLocation({ centerMap: true });
           } else if (permission.state === "denied") {
             setLocationNotice(locationPermissionMessage);
@@ -217,7 +226,7 @@ function MapPage() {
       if (permissionStatus) permissionStatus.onchange = null;
       clearLocationWatches();
     };
-  }, [startLiveLocation]);
+  }, [requestLocation, startLiveLocation]);
 
   useEffect(() => {
     let active = true;
@@ -232,19 +241,21 @@ function MapPage() {
 
   const nearby = useMemo(() => alerts.map((alert) => ({
     alert,
-    distance: distanceOrigin ? distanceKm(alert.coordinates.lat, alert.coordinates.lng, distanceOrigin.lat, distanceOrigin.lng) : null,
+    coordinates: getAlertPublicCoordinates(alert),
+    distance: distanceOrigin ? distanceKm(distanceOrigin, getAlertPublicCoordinates(alert)) : null,
   })), [alerts, distanceOrigin]);
 
   const filtered = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase("es-CO");
     return nearby.filter(({ alert, distance }) => {
       const searchable = `${alert.name} ${alert.location} ${alert.description}`.toLocaleLowerCase("es-CO");
+      if (alert.id === alertId) return true;
       return (isGlobal || (distance !== null && distance <= radius))
         && (status === "all" || alert.status === status)
         && (species === "all" || alert.species === species)
         && (!normalizedQuery || searchable.includes(normalizedQuery));
     });
-  }, [isGlobal, nearby, query, radius, species, status]);
+  }, [alertId, isGlobal, nearby, query, radius, species, status]);
 
   const selectedItem = filtered.find(({ alert }) => alert.id === selectedId) ?? null;
   const selected = selectedItem?.alert ?? null;
@@ -273,19 +284,19 @@ function MapPage() {
   return (
     <AppShell fullBleed>
       <div className="relative h-[calc(100vh-4rem)] min-h-[32rem] gap-3 bg-[#f7f8fc] p-3 dark:bg-[#090d1a] lg:flex">
-        <div className={`relative h-full min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200/80 shadow-sm dark:border-white/10 ${view === "list" ? "hidden md:block" : ""}`}>
+        <div className={`relative h-full min-w-0 flex-1 overflow-hidden rounded-3xl border border-slate-200/75 shadow-[0_12px_32px_-16px_rgba(15,23,42,0.14)] dark:border-white/10 ${view === "list" ? "hidden md:block" : ""}`}>
           <ClientOnly fallback={<div className="h-full w-full animate-pulse bg-muted" />}>
             <Suspense fallback={<div className="h-full w-full animate-pulse bg-muted" />}>
               <PetMap
                 alerts={filtered.map(({ alert }) => alert)}
-                center={selectedItem?.alert.coordinates ?? territory.center}
+                center={selectedItem?.coordinates ?? linkedCoordinates ?? territory.center}
                 radiusKm={radius}
                 global={isGlobal}
                 userLocation={liveUserLocation}
                 locationAccuracy={locationAccuracy}
                 locationCenterRequest={locationCenterRequest}
                 onRequestLocation={requestMapLocation}
-                zoom={isGlobal ? 2 : 13}
+                zoom={selectedItem || linkedCoordinates ? 16 : isGlobal ? 2 : 13}
                 selectedId={selectedId}
                 onSelect={(alert) => setSelectedId(alert.id)}
                 hoverId={hoveredId}
@@ -366,13 +377,15 @@ function MapPage() {
           )}
         </div>
 
-        <aside className={`z-[600] overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#0f172a] sm:p-5 lg:static lg:block ${panelCollapsed ? "lg:w-12 lg:p-2" : "lg:w-[23rem]"} ${view === "list" || selected ? "absolute inset-x-3 bottom-3 max-h-[68%] lg:relative lg:inset-auto lg:max-h-none" : "hidden lg:block"}`}>
-          <button type="button" onClick={() => setPanelCollapsed((value) => !value)} aria-label={panelCollapsed ? "Expandir panel" : "Colapsar panel"} className="ml-auto hidden h-8 w-8 place-items-center rounded-lg border bg-card text-muted-foreground shadow-soft transition hover:bg-muted lg:grid"><Icon icon={panelCollapsed ? faChevronLeft : faChevronRight} /></button>
+        <aside className={`z-[600] overflow-y-auto rounded-3xl border border-slate-200/75 bg-white/95 p-4 shadow-[0_12px_32px_-16px_rgba(15,23,42,0.14)] dark:border-white/10 dark:bg-[#0f172a]/95 sm:p-5 lg:static lg:block ${panelCollapsed ? "lg:w-12 lg:p-2" : "lg:w-[23rem]"} ${view === "list" || selected ? "absolute inset-x-3 bottom-3 max-h-[68%] lg:relative lg:inset-auto lg:max-h-none" : "hidden lg:block"}`}>
+          {(!selected || panelCollapsed) ? (
+            <button type="button" onClick={() => setPanelCollapsed((value) => !value)} aria-label={panelCollapsed ? "Expandir panel" : "Colapsar panel"} className="ml-auto hidden h-8 w-8 place-items-center rounded-lg border bg-card text-muted-foreground shadow-soft transition hover:bg-muted lg:grid"><Icon icon={panelCollapsed ? faChevronLeft : faChevronRight} /></button>
+          ) : null}
           {!panelCollapsed && (
             loadError ? (
               <StateBox kind="error" title="No cargaron las señales" text="Intenta recargar la página para volver a consultar el Radar." />
             ) : selected ? (
-              <Detail alert={selected} distance={selectedDistance} onClose={() => setSelectedId(null)} />
+              <Detail alert={selected} distance={selectedDistance} onClose={() => setSelectedId(null)} onCollapse={() => setPanelCollapsed(true)} />
             ) : (
               <Summary items={list} radius={radius} territoryName={territory.name} global={isGlobal} status={status} onPick={(alert) => setSelectedId(alert.id)} onStatus={(next) => setStatus(status === next ? "all" : next)} onHover={setHoveredId} />
             )
@@ -479,23 +492,30 @@ function Summary({
   );
 }
 
-function Detail({ alert, distance, onClose }: { alert: PetAlert; distance: number | null; onClose: () => void }) {
+function Detail({ alert, distance, onClose, onCollapse }: { alert: PetAlert; distance: number | null; onClose: () => void; onCollapse: () => void }) {
   return (
-    <div>
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <button onClick={onClose} className="inline-flex items-center gap-2 text-xs font-bold text-muted-foreground hover:text-foreground"><Icon icon={faArrowLeft} /> Volver a la lista</button>
-        <button onClick={onClose} aria-label="Cerrar detalle" className="grid h-8 w-8 place-items-center rounded-full hover:bg-muted"><Icon icon={faXmark} /></button>
+        <button onClick={onCollapse} aria-label="Colapsar panel" title="Colapsar panel" className="grid h-8 w-8 place-items-center rounded-xl border bg-card text-muted-foreground transition hover:bg-muted"><Icon icon={faChevronRight} /></button>
       </div>
-      <PetPhoto src={alert.photo} alt={alert.name} className="mt-3 aspect-[4/3] w-full rounded-3xl object-cover shadow-soft" />
-      <div className="mt-4 flex items-center justify-between gap-2">
+      <PetPhoto src={alert.photo} alt={alert.name} className="aspect-[4/3] w-full rounded-3xl object-cover shadow-soft" />
+      <div className="flex items-center justify-between gap-2">
         <h2 className="truncate text-2xl font-extrabold">{alert.name}</h2>
         <span className="rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ color: STATUS_COLOR[alert.status], backgroundColor: `color-mix(in srgb, ${STATUS_COLOR[alert.status]} 14%, transparent)` }}>{STATUS_LABEL[alert.status]}</span>
       </div>
-      <p className="mt-2 text-sm text-muted-foreground">{SPECIES_LABEL[alert.species]} · <Icon icon={faLocationDot} className="text-coral" /> {alert.location} · {distance === null ? "Distancia no disponible" : `${distance} km`}</p>
-      <p className="mt-3 text-sm">{alert.description}</p>
-      <p className="mt-3 text-xs text-muted-foreground">{relativeDate(alert.createdAt)} · {colombiaDate(alert.createdAt)}</p>
-      <Link to="/alerts/$id" params={{ id: alert.id }} className="mt-5 block rounded-xl bg-primary px-4 py-3 text-center text-sm font-bold text-primary-foreground">Ver detalle</Link>
-      <Link to="/report" search={{ lat: alert.coordinates.lat, lng: alert.coordinates.lng }} className="mt-2 block rounded-xl border px-4 py-3 text-center text-sm font-bold">Reportar en este punto</Link>
+      <p className="text-sm text-muted-foreground">{SPECIES_LABEL[alert.species]} · <Icon icon={faLocationDot} className="text-coral" /> {alert.location} · {distance === null ? "Distancia no disponible" : `${distance} km`}</p>
+      <p className="text-sm">{alert.description}</p>
+      {alert.locationPrivacy === "approximate" ? (
+        <p className="inline-flex items-center gap-2 rounded-full border border-violet-200/70 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 dark:border-white/10 dark:bg-violet-950/40 dark:text-violet-300">
+          <Icon icon={faShieldHalved} />Zona aproximada (~150 m) por privacidad
+        </p>
+      ) : null}
+      <p className="text-xs text-muted-foreground">{relativeDate(alert.createdAt)}</p>
+      <div className="flex flex-col gap-2.5">
+        <Link to="/alerts/$id" params={{ id: alert.id }} className="block rounded-xl bg-primary px-4 py-3 text-center text-sm font-bold text-primary-foreground">Ver detalle</Link>
+        <Link to="/report" search={{ lat: getAlertPublicCoordinates(alert).lat, lng: getAlertPublicCoordinates(alert).lng }} className="block rounded-xl border px-4 py-3 text-center text-sm font-bold">Reportar en este punto</Link>
+      </div>
     </div>
   );
 }

@@ -5,6 +5,8 @@ export const USER_STORAGE_KEY = "pawfinds:v1:user";
 export const ACCOUNTS_STORAGE_KEY = "pawfinds:v1:accounts";
 export const SESSION_CHANGE_EVENT = "pawfinds:session-changed";
 
+export type IdentityDocumentType = "cedula" | "passport" | "national-id";
+
 function readJson<T>(key: string): T | null {
   if (typeof window === "undefined") return null;
   const raw = window.localStorage.getItem(key);
@@ -69,4 +71,17 @@ export function updateUserProfile(
   saveStoredAccounts(accounts);
   window.dispatchEvent(new Event(SESSION_CHANGE_EVENT));
   return profile;
+}
+
+export function completeDemoIdentityVerification(documentType: IdentityDocumentType): UserProfile {
+  switch (documentType) {
+    case "cedula":
+    case "passport":
+    case "national-id":
+      return updateUserProfile({ verified: true });
+    default: {
+      const invalidDocumentType: never = documentType;
+      throw new Error(`Tipo de documento no válido: ${invalidDocumentType}`);
+    }
+  }
 }

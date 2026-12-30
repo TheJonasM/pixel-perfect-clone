@@ -218,9 +218,41 @@
   .pf-location-marker::before { animation: none; }
 }
 .leaflet-container { font-family: var(--font-sans); background: var(--muted); }
-.leaflet-popup-content-wrapper { border-radius: 1rem; background: var(--card); color: var(--card-foreground); box-shadow: var(--shadow-float); }
-.leaflet-popup-tip { background: var(--card); }
-.leaflet-popup-content { margin: 12px; }
+.leaflet-popup-content-wrapper {
+  border: 1px solid rgba(139, 92, 246, 0.22);
+  border-radius: 18px;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 16px 36px -10px rgba(15, 23, 42, 0.22);
+}
+.leaflet-popup-tip {
+  border: 1px solid rgba(139, 92, 246, 0.22);
+  background: #ffffff;
+  box-shadow: 0 16px 36px -10px rgba(15, 23, 42, 0.12);
+}
+.leaflet-popup-close-button {
+  color: #64748b !important;
+  transition: color .2s ease, background-color .2s ease;
+}
+.leaflet-popup-close-button:hover {
+  color: #7c3aed !important;
+  background-color: rgba(139, 92, 246, 0.08) !important;
+}
+.leaflet-popup-content { margin: 16px; }
+.dark .leaflet-popup-content-wrapper {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: #0f172a;
+  color: #f8fafc;
+}
+.dark .leaflet-popup-tip {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: #0f172a;
+}
+.dark .leaflet-popup-close-button { color: #cbd5e1 !important; }
+.dark .leaflet-popup-close-button:hover {
+  color: #c4b5fd !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
 .leaflet-tile-pane { filter: saturate(.65) brightness(1.04) contrast(.95); }
 .dark .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.75); }
 .pf-marker {
@@ -402,7 +434,36 @@
   0%, 100% { opacity: .5; transform: translateX(-50%) scale(.98); }
   50% { opacity: .9; transform: translateX(-50%) scale(1.03); }
 }
+@keyframes rastro-chat-enter-left {
+  0%, 11% { opacity: 0; filter: blur(2px); transform: translateX(-105%) scale(.9); }
+  20% { opacity: .45; filter: blur(1px); transform: translateX(-76%) scale(.92); }
+  42% { opacity: 1; filter: blur(0); transform: translateX(-2%) scale(1.018); }
+  48%, 100% { opacity: 1; filter: blur(0); transform: translateX(0) scale(1); }
+}
+@keyframes rastro-chat-enter-right {
+  0%, 11% { opacity: 0; filter: blur(2px); transform: translateX(105%) scale(.9); }
+  20% { opacity: .45; filter: blur(1px); transform: translateX(76%) scale(.92); }
+  42% { opacity: 1; filter: blur(0); transform: translateX(2%) scale(1.018); }
+  48%, 100% { opacity: 1; filter: blur(0); transform: translateX(0) scale(1); }
+}
+@keyframes rastro-paw-enter-left {
+  0%, 22% { opacity: 0; transform: translateX(-108%) scaleX(-1) scale(.94); }
+  34% { opacity: 1; transform: translateX(0) scaleX(-1) scale(1); }
+  60% { opacity: 1; transform: translateX(0) scaleX(-1) scale(1); }
+  68% { opacity: 1; transform: translateX(0) translateY(2px) scaleX(-1) scale(.99); }
+  76% { opacity: 1; transform: translateX(0) translateY(0) scaleX(-1) scale(1); }
+  100% { opacity: 0; transform: translateX(-108%) scaleX(-1) scale(.96); }
+}
+@keyframes rastro-paw-enter-right {
+  0%, 22% { opacity: 0; transform: translateX(108%) scale(.94); }
+  34% { opacity: 1; transform: translateX(0) scale(1); }
+  60% { opacity: 1; transform: translateX(0) scale(1); }
+  68% { opacity: 1; transform: translateX(0) translateY(2px) scale(.99); }
+  76% { opacity: 1; transform: translateX(0) translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateX(108%) scale(.96); }
+}
 @media (prefers-reduced-motion: reduce) {
   .rastro-launcher::before, .rastro-stage-aura { animation: none; }
   .rastro-stage-visual { transform: none !important; transition: none; }
+  [style*="rastro-chat-enter-"] { animation: none !important; }
 }

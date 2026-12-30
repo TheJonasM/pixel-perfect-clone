@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup, Circle, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { faCrosshairs } from "@fortawesome/free-solid-svg-icons";
+import { faCrosshairs, faShieldHalved } from "@fortawesome/free-solid-svg-icons";
 import { Icon } from "@/components/Icon";
 import { PetPhoto } from "@/components/PetPhoto";
+import { getAlertPublicCoordinates } from "@/services/alertsService";
 import type { Coordinates, PetAlert } from "@/types/alerts";
 
 const STATUS_META = {
@@ -198,10 +199,10 @@ function MapControls({
 type AlertGroup = { alerts: PetAlert[]; position: Coordinates };
 
 function clusterAlerts(map: L.Map, alerts: PetAlert[]): AlertGroup[] {
-  const points = alerts.map((alert) => ({
-    alert,
-    point: map.project([alert.coordinates.lat, alert.coordinates.lng], map.getZoom()),
-  }));
+  const points = alerts.map((alert) => {
+    const coordinates = getAlertPublicCoordinates(alert);
+    return { alert, coordinates, point: map.project([coordinates.lat, coordinates.lng], map.getZoom()) };
+  });
   const parents = points.map((_, index) => index);
   const find = (index: number): number => {
     if (parents[index] !== index) parents[index] = find(parents[index]!);
@@ -224,8 +225,8 @@ function clusterAlerts(map: L.Map, alerts: PetAlert[]): AlertGroup[] {
   return Array.from(groups.values(), (group) => ({
     alerts: group,
     position: {
-      lat: group.reduce((sum, alert) => sum + alert.coordinates.lat, 0) / group.length,
-      lng: group.reduce((sum, alert) => sum + alert.coordinates.lng, 0) / group.length,
+      lat: group.reduce((sum, alert) => sum + getAlertPublicCoordinates(alert).lat, 0) / group.length,
+      lng: group.reduce((sum, alert) => sum + getAlertPublicCoordinates(alert).lng, 0) / group.length,
     },
   }));
 }
@@ -248,9 +249,13 @@ function AlertMarkers({
   const refresh = useCallback(() => setGroups(clusterAlerts(map, alerts)), [alerts, map]);
   useMapEvents({ moveend: refresh, zoomend: refresh });
   useEffect(() => { refresh(); }, [refresh]);
+  const selectedAlert = alerts.find((alert) => alert.id === selectedId);
 
   const zoomToGroup = (group: AlertGroup) => {
-    const bounds = L.latLngBounds(group.alerts.map(({ coordinates }) => [coordinates.lat, coordinates.lng]));
+    const bounds = L.latLngBounds(group.alerts.map((alert) => {
+      const coordinates = getAlertPublicCoordinates(alert);
+      return [coordinates.lat, coordinates.lng] as L.LatLngTuple;
+    }));
     const targetZoom = Math.min(19, map.getZoom() + 3);
     if (bounds.getNorthEast().equals(bounds.getSouthWest())) {
       map.flyTo([group.position.lat, group.position.lng], targetZoom, { duration: 0.5 });
@@ -261,6 +266,17 @@ function AlertMarkers({
 
   return (
     <>
+      {selectedAlert?.locationPrivacy === "approximate" ? (
+        <Circle
+          center={[
+            getAlertPublicCoordinates(selectedAlert).lat,
+            getAlertPublicCoordinates(selectedAlert).lng,
+          ]}
+          radius={selectedAlert.approxRadiusMeters ?? 150}
+          pathOptions={{ color: "#8B5CF6", weight: 1.5, fillColor: "#8B5CF6", fillOpacity: 0.12 }}
+          interactive={false}
+        />
+      ) : null}
       {groups.map((group) => {
         const key = group.alerts.map((alert) => alert.id).sort().join(":");
         if (group.alerts.length > 1) {
@@ -271,21 +287,31 @@ function AlertMarkers({
           );
         }
         const alert = group.alerts[0]!;
+        const coordinates = getAlertPublicCoordinates(alert);
         return (
           <Marker
             key={alert.id}
-            position={[alert.coordinates.lat, alert.coordinates.lng]}
+            position={[coordinates.lat, coordinates.lng]}
             icon={alertIcon(alert, selectedId === alert.id || hoverId === alert.id)}
             eventHandlers={{ click: () => onSelect(alert), mouseover: () => onHover?.(alert.id), mouseout: () => onHover?.(null) }}
           >
             <Popup>
-              <div className="flex w-52 gap-3">
-                <PetPhoto src={alert.photo} alt="" className="h-14 w-14 rounded-xl object-cover" />
-                <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: STATUS_META[alert.status].color }}>{STATUS_META[alert.status].label}</div>
-                  <div className="truncate text-sm font-bold">{alert.name}</div>
-                  <div className="text-xs opacity-70">{alert.location}</div>
+              <div className="w-56 space-y-2.5">
+                <PetPhoto src={alert.photo} alt="" className="h-28 w-full rounded-xl object-cover" />
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-extrabold text-slate-900 dark:text-white">{alert.name}</div>
+                    <div className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{alert.location}</div>
+                  </div>
+                  <span className="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold" style={{ color: STATUS_META[alert.status].color, backgroundColor: `color-mix(in srgb, ${STATUS_META[alert.status].color} 12%, transparent)` }}>
+                    {STATUS_META[alert.status].label}
+                  </span>
                 </div>
+                {alert.locationPrivacy === "approximate" ? (
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-violet-200/70 bg-violet-50 px-2.5 py-1 text-[10px] font-semibold text-violet-700 dark:border-white/10 dark:bg-violet-950/40 dark:text-violet-300">
+                    <Icon icon={faShieldHalved} /> Zona aprox. ~150 m
+                  </div>
+                ) : null}
               </div>
             </Popup>
           </Marker>

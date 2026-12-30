@@ -52,7 +52,13 @@ function ProfilePage() {
     <AppShell>
       <div className="mx-auto max-w-4xl">
         <h1 className="text-3xl font-extrabold tracking-tight">Tu cuenta</h1>
-        {user && <p className="mt-1 text-sm text-muted-foreground">Tutor / Colaborador — coordina rescates de forma segura y mantiene tu identidad actualizada.</p>}
+        {user && (
+          <p className="mt-1 text-sm text-muted-foreground">
+            {user.communityRole ?? "Tutor"}
+            {user.city ? ` · ${user.city}${user.country ? `, ${user.country}` : ""}` : ""}
+            {" · Coordina rescates de forma segura y mantén tu identidad actualizada."}
+          </p>
+        )}
         {!ready ? (
           <div className="mt-6 h-48 animate-pulse rounded-3xl bg-muted" />
         ) : !user ? (
@@ -78,8 +84,14 @@ function ProfilePage() {
               <div className="min-w-0 flex-1">
                 <h2 className="text-xl font-extrabold">{user.displayName}</h2>
                 <p className="truncate text-sm text-muted-foreground">{user.email}</p>
-                <span className="mt-2 inline-flex rounded-full bg-mint/15 px-2.5 py-1 text-xs font-bold text-mint">{user.status}</span>
-                {user.verified && <span className="ml-2 mt-2 inline-flex rounded-full bg-violet/15 px-2.5 py-1 text-xs font-bold text-violet">✓ Verificado</span>}
+                <span className="mt-2 inline-flex rounded-full bg-mint/15 px-2.5 py-1 text-xs font-bold text-mint">Cuenta activa</span>
+                {user.verified ? (
+                  <span className="ml-2 mt-2 inline-flex rounded-full bg-violet/15 px-2.5 py-1 text-xs font-bold text-violet">Verificado ✓</span>
+                ) : (
+                  <Link to="/profile/edit" className="ml-2 mt-2 inline-flex rounded-full border px-2.5 py-1 text-xs font-bold text-muted-foreground transition hover:bg-muted hover:text-foreground">
+                    Verificar identidad
+                  </Link>
+                )}
               </div>
               <div className="flex gap-2">
                 <Link to="/profile/edit" className="rounded-xl border px-3 py-2 text-sm font-bold">Editar perfil</Link>

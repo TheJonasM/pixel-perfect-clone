@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   faPaw, faBullhorn, faMapLocationDot, faSatelliteDish, faUsers, faTruckMedical, faHouseMedical, faArrowRight,
   faEnvelope, faCircleQuestion,
@@ -8,11 +8,14 @@ import { Icon } from "@/components/Icon";
 import { Logo, MobileMenu, ThemeToggle, UserMenu } from "@/components/AppShell";
 import { TerritorySelector } from "@/components/TerritorySelector";
 import { AlertCard } from "@/components/AlertCard";
-import { MOCK_STATS, pinsForCenter } from "@/lib/data";
+import { MOCK_STATS } from "@/lib/data";
+import { ALERTS_CHANGE_EVENT, distanceKm, getAlertPublicCoordinates, getAlerts } from "@/services/alertsService";
+import { MOCK_ALERTS } from "@/data/mockAlerts";
 import { useTerritory } from "@/contexts/TerritoryContext";
 import pet1 from "@/assets/pet-1.jpg";
 import pet2 from "@/assets/pet-2.jpg";
 import { SOCIAL_LINKS, type BrandIcon } from "@/data/brandLinks";
+import type { PetAlert } from "@/types/alerts";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -73,8 +76,50 @@ function SocialIcon({ name }: { name: BrandIcon }) {
 
 function Landing() {
   const { territory, userCoordinates } = useTerritory();
-  const center = territory.id === "world" ? userCoordinates : territory.center;
-  const alerts = useMemo(() => pinsForCenter(center), [center]);
+  const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
+  const languageMenuRef = useRef<HTMLDivElement>(null);
+  const center = userCoordinates ?? territory.center;
+  const [alerts, setAlerts] = useState<PetAlert[]>(MOCK_ALERTS);
+  useEffect(() => {
+    let active = true;
+    const refresh = () => {
+      void getAlerts().then((items) => {
+        if (active) setAlerts(items);
+      }).catch((error: unknown) => {
+        console.error("No se pudieron cargar las alertas recientes de la portada.", error);
+      });
+    };
+    refresh();
+    window.addEventListener(ALERTS_CHANGE_EVENT, refresh);
+    return () => {
+      active = false;
+      window.removeEventListener(ALERTS_CHANGE_EVENT, refresh);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!languageMenuOpen) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (event.target instanceof Node && !languageMenuRef.current?.contains(event.target)) {
+        setLanguageMenuOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLanguageMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [languageMenuOpen]);
+  const recentAlerts = useMemo(() => alerts
+    .map((alert) => ({
+      alert,
+      distance: center ? distanceKm(center, getAlertPublicCoordinates(alert)) : null,
+    }))
+    .sort((left, right) => right.alert.createdAt.localeCompare(left.alert.createdAt)), [alerts, center]);
   return (
     <div className="relative min-h-screen overflow-hidden">
       {/* background */}
@@ -195,7 +240,9 @@ function Landing() {
           <Link to="/alerts" className="text-sm font-semibold text-coral">Ver todas las alertas <Icon icon={faArrowRight} /></Link>
         </div>
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {alerts.slice(0, 4).map((p) => <AlertCard key={p.id} pin={p} />)}
+          {recentAlerts.slice(0, 4).map(({ alert, distance }) => (
+            <AlertCard key={alert.id} alert={alert} distanceKm={distance} />
+          ))}
         </div>
       </section>
 
@@ -237,7 +284,35 @@ function Landing() {
         </div>
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 border-t px-5 py-5 text-xs text-muted-foreground md:pr-44">
           <span>© PawFinds</span>
-          <div className="flex gap-4"><Link to="/privacy">Privacidad</Link><Link to="/terms">Términos</Link></div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Link to="/privacy" className="transition hover:text-foreground">Privacidad</Link>
+            <Link to="/terms" className="transition hover:text-foreground">Términos</Link>
+            <Link to="/support" className="transition hover:text-foreground">Seguridad y confianza</Link>
+            <div ref={languageMenuRef} className="relative">
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={languageMenuOpen}
+                onClick={() => setLanguageMenuOpen((open) => !open)}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold transition hover:bg-muted hover:text-foreground"
+              >
+                <span aria-hidden="true">🌐</span> Español <span aria-hidden="true">▾</span>
+              </button>
+              {languageMenuOpen ? (
+                <div role="menu" aria-label="Seleccionar idioma" className="absolute bottom-full right-0 z-50 mb-2 min-w-40 rounded-xl border border-border bg-white p-1.5 text-foreground shadow-xl dark:bg-slate-900">
+                  <button type="button" role="menuitemradio" aria-checked="true" onClick={() => setLanguageMenuOpen(false)} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left font-semibold hover:bg-muted">
+                    Español <span aria-hidden="true">✓</span>
+                  </button>
+                  <div role="menuitem" aria-disabled="true" className="flex items-center justify-between rounded-lg px-3 py-2 text-muted-foreground">
+                    English <span className="text-[10px] uppercase tracking-wide">Pronto</span>
+                  </div>
+                  <div role="menuitem" aria-disabled="true" className="flex items-center justify-between rounded-lg px-3 py-2 text-muted-foreground">
+                    Português <span className="text-[10px] uppercase tracking-wide">Pronto</span>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
         </div>
       </footer>
     </div>
