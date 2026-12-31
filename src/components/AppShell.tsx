@@ -39,7 +39,7 @@ const NAV: NavItem[] = [
   { label: "Eventos", icon: faCalendarDays, to: "/events", soon: true },
   { label: "Donaciones", icon: faHeart, to: "/donations", soon: true },
   { label: "Mensajes", icon: faComments, to: "/messages", soon: true },
-  { label: "Mis mascotas", icon: faDog, to: "/pets", soon: true },
+  { label: "Mis mascotas", icon: faDog, to: "/pets" },
   { label: "Notificaciones", icon: faBell, to: "/notifications", soon: true },
   { label: "Ajustes", icon: faGear, to: "/settings", soon: true },
   { label: "Administración", icon: faShieldHalved, to: "/admin", soon: true },
@@ -138,6 +138,7 @@ function HeaderSearch() {
 }
 
 export function MobileMenu() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -158,7 +159,7 @@ export function MobileMenu() {
               <div className="space-y-1">
                 {group.items.map((item) => (
                   <SheetClose asChild key={item.to}>
-                    <NavLink item={item} />
+                    <NavLink item={item} active={isActivePath(path, item.to)} />
                   </SheetClose>
                 ))}
               </div>
@@ -168,6 +169,10 @@ export function MobileMenu() {
       </SheetContent>
     </Sheet>
   );
+}
+
+function isActivePath(path: string, to: string) {
+  return to === "/pets" ? path.startsWith("/pets") : path === to;
 }
 
 function NavLink({ item, active = false }: { item: NavItem; active?: boolean }) {
@@ -193,11 +198,42 @@ function NavLink({ item, active = false }: { item: NavItem; active?: boolean }) 
   );
 }
 
+const PAW_SPOTS = [
+  "right-6 top-24 h-16 w-16 rotate-[24deg]",
+  "right-24 top-44 h-11 w-11 rotate-[10deg]",
+  "bottom-28 right-8 h-14 w-14 -rotate-[18deg]",
+  "bottom-8 right-32 h-12 w-12 -rotate-[34deg]",
+  "bottom-10 left-4 h-16 w-16 -rotate-[28deg] lg:left-72",
+  "bottom-32 left-20 h-11 w-11 -rotate-[12deg] lg:left-[22rem]",
+  "left-3 top-28 h-12 w-12 -rotate-[30deg] lg:left-[17rem]",
+];
+
+function AtmosphereBackground() {
+  return (
+    <div aria-hidden="true" className="pf-atmosphere pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#EEF1F7] bg-none!">
+      <span className="pf-aurora pf-aurora-coral opacity-[0.36] dark:opacity-100" />
+      <span className="pf-aurora pf-aurora-violet opacity-[0.32] dark:opacity-100" />
+      <span className="pf-aurora pf-aurora-indigo hidden dark:block" />
+      <div className="pf-atmosphere-dots absolute inset-0" />
+      {PAW_SPOTS.map((spot) => (
+        <svg key={spot} viewBox="0 0 64 64" fill="currentColor" className={`absolute text-violet-500/[0.08] dark:text-violet-300/[0.06] ${spot}`}>
+          <ellipse cx="32" cy="42" rx="13" ry="17" />
+          <ellipse cx="13" cy="21" rx="5.5" ry="8" />
+          <ellipse cx="27" cy="12" rx="5.5" ry="8" />
+          <ellipse cx="42" cy="14" rx="5.5" ry="8" />
+          <ellipse cx="55" cy="25" rx="5" ry="7" />
+        </svg>
+      ))}
+    </div>
+  );
+}
+
 export function AppShell({ children, fullBleed }: { children: ReactNode; fullBleed?: boolean }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const showFootprints = path !== "/" && !path.startsWith("/login") && !path.startsWith("/radar");
+  const tintCanvas = path !== "/" && !path.startsWith("/login") && !path.startsWith("/radar");
   return (
     <div className="min-h-screen bg-background">
+      {tintCanvas ? <AtmosphereBackground /> : null}
       <header className="glass sticky top-0 z-[1000] grid h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-x-0 border-t-0 bg-white/95 backdrop-blur-md px-4 dark:bg-slate-950/95 lg:px-6">
         <div className="flex items-center gap-2">
           <MobileMenu />
@@ -212,48 +248,20 @@ export function AppShell({ children, fullBleed }: { children: ReactNode; fullBle
         </div>
       </header>
 
-      <div className="flex">
+      <div className="relative z-[1] flex">
         <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 flex-col gap-0.5 overflow-y-auto border-r bg-sidebar p-2.5 lg:flex">
           {NAV_GROUPS.map((group) => (
             <section key={group.label}>
               <p className="px-3 pb-1.5 pt-4 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">{group.label}</p>
               <div className="space-y-0.5">
                 {group.items.map((item) => (
-                  <NavLink key={item.to} item={item} active={path === item.to} />
+                  <NavLink key={item.to} item={item} active={isActivePath(path, item.to)} />
                 ))}
               </div>
             </section>
           ))}
         </aside>
-        <main className={`relative isolate min-w-0 flex-1 pb-24 lg:pb-0 ${fullBleed ? "" : "p-4 lg:p-8"}`}>
-          {showFootprints ? (
-            <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full select-none opacity-[0.12] dark:opacity-[0.14]" viewBox="0 0 1200 1000" preserveAspectRatio="xMidYMin slice">
-              <defs>
-                <g id="pawfinds-footprint" fill="currentColor">
-                  <ellipse cx="32" cy="42" rx="13" ry="17" />
-                  <ellipse cx="13" cy="21" rx="5.5" ry="8" />
-                  <ellipse cx="27" cy="12" rx="5.5" ry="8" />
-                  <ellipse cx="42" cy="14" rx="5.5" ry="8" />
-                  <ellipse cx="55" cy="25" rx="5" ry="7" />
-                </g>
-              </defs>
-              <g fill="#F43F5E">
-                <use href="#pawfinds-footprint" width="64" height="64" transform="translate(44 50) rotate(-32 32 32)" />
-                <use href="#pawfinds-footprint" width="64" height="64" transform="translate(250 174) rotate(-32 32 32)" />
-                <use href="#pawfinds-footprint" width="64" height="64" transform="translate(456 298) rotate(-32 32 32)" />
-                <use href="#pawfinds-footprint" width="64" height="64" transform="translate(662 422) rotate(-32 32 32)" />
-                <use href="#pawfinds-footprint" width="64" height="64" transform="translate(868 546) rotate(-32 32 32)" />
-                <use href="#pawfinds-footprint" width="64" height="64" transform="translate(1074 670) rotate(-32 32 32)" />
-              </g>
-              <g fill="#8B5CF6">
-                <use href="#pawfinds-footprint" width="64" height="64" transform="translate(38 468) rotate(-32 32 32)" />
-                <use href="#pawfinds-footprint" width="64" height="64" transform="translate(244 592) rotate(-32 32 32)" />
-                <use href="#pawfinds-footprint" width="64" height="64" transform="translate(450 716) rotate(-32 32 32)" />
-                <use href="#pawfinds-footprint" width="64" height="64" transform="translate(656 840) rotate(-32 32 32)" />
-                <use href="#pawfinds-footprint" width="64" height="64" transform="translate(862 964) rotate(-32 32 32)" />
-              </g>
-            </svg>
-          ) : null}
+        <main className={`relative isolate min-w-0 flex-1 ${fullBleed ? "pb-24 lg:pb-0" : "p-4 pb-28 lg:p-8 lg:pb-28"}`}>
           <div className="relative z-10">{children}</div>
         </main>
       </div>
@@ -270,7 +278,7 @@ export function AppShell({ children, fullBleed }: { children: ReactNode; fullBle
             key={label}
             to={to}
             aria-label={label === "Reportar" ? "+ Reportar" : label}
-            className={`flex flex-col items-center gap-1 py-1 text-[11px] font-semibold ${label === "Reportar" ? "-mt-6 text-brand" : path === to ? "text-coral" : "text-muted-foreground"}`}
+            className={`flex flex-col items-center gap-1 py-1 text-[11px] font-semibold ${label === "Reportar" ? "-mt-6 text-brand" : isActivePath(path, to) ? "text-coral" : "text-muted-foreground"}`}
           >
             <span className={label === "Reportar" ? "grid h-12 w-12 place-items-center rounded-full bg-brand text-xl text-primary-foreground shadow-glow dark:text-navy" : "grid h-6 place-items-center"}>
               <Icon icon={icon} className="text-lg" />

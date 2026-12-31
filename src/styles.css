@@ -467,3 +467,139 @@
   .rastro-stage-visual { transform: none !important; transition: none; }
   [style*="rastro-chat-enter-"] { animation: none !important; }
 }
+
+.gps-signal-ping {
+  animation: gps-signal-ping 1.8s ease-out infinite;
+}
+.qr-scan-beam {
+  animation: qr-scan-beam 3s ease-in-out infinite;
+}
+@keyframes gps-signal-ping {
+  0% { opacity: .7; transform: scale(.8); }
+  100% { opacity: 0; transform: scale(2.5); }
+}
+@keyframes qr-scan-beam {
+  0% { opacity: .15; transform: translateY(0); }
+  10% { opacity: .9; transform: translateY(0); }
+  80% { opacity: .9; transform: translateY(220px); }
+  100% { opacity: 0; transform: translateY(220px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gps-signal-ping, .qr-scan-beam { animation: none !important; }
+}
+
+.pf-thin-scroll { scrollbar-width: thin; scrollbar-color: rgb(139 92 246 / 35%) transparent; }
+
+.pf-pet-pin { position: relative; width: 48px; height: 48px; }
+.pf-pet-pin::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; background: #8B5CF6;
+  animation: gps-signal-ping 1.8s ease-out infinite;
+}
+.pf-pet-pin img {
+  position: relative; width: 100%; height: 100%; object-fit: cover; border-radius: 50%;
+  border: 3px solid white; box-shadow: 0 4px 12px rgb(15 23 42 / 30%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-pet-pin::before { animation: none; opacity: 0; }
+}
+
+/* Rescue operations room */
+.pf-pet-pin-alert::before { background: #F43F5E; }
+.pf-zone-alert { animation: pf-zone-alert 1.2s ease-in-out infinite; }
+@keyframes pf-zone-alert {
+  0%, 100% { stroke-opacity: 1; fill-opacity: .08; stroke-width: 2px; }
+  50% { stroke-opacity: .45; fill-opacity: .24; stroke-width: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-zone-alert { animation: none; }
+}
+
+/* Two-level surface system; layered so Tailwind utilities can override it. */
+@layer components {
+  .pf-bento-panel,
+  .pf-card-floating {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-3xl);
+    border: 1px solid rgb(255 255 255 / 90%);
+    background: rgb(255 255 255 / 90%);
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+    box-shadow:
+      0 0 0 1px rgb(139 92 246 / 10%),
+      0 2px 6px rgb(15 23 42 / 4%),
+      0 14px 34px -14px rgb(109 40 217 / 20%);
+    transition: transform .3s ease-out, box-shadow .3s ease-out, border-color .3s ease-out;
+  }
+  .dark .pf-bento-panel,
+  .dark .pf-card-floating {
+    border-color: rgb(255 255 255 / 10%);
+    background: rgb(15 23 42 / 86%);
+    box-shadow:
+      0 0 0 1px rgb(139 92 246 / 8%),
+      0 2px 6px rgb(0 0 0 / 30%),
+      0 18px 40px -16px rgb(76 29 149 / 45%);
+  }
+  .pf-bento-panel:hover {
+    border-color: rgb(167 139 250 / 50%);
+    box-shadow:
+      0 0 0 1px rgb(139 92 246 / 14%),
+      0 2px 6px rgb(15 23 42 / 5%),
+      0 20px 44px -16px rgb(109 40 217 / 28%);
+  }
+  .dark .pf-bento-panel:hover { border-color: rgb(139 92 246 / 45%); }
+  .pf-card-floating:hover {
+    transform: translateY(-6px);
+    border-color: rgb(167 139 250 / 55%);
+    box-shadow:
+      0 0 0 1px rgb(139 92 246 / 18%),
+      0 24px 48px -18px rgb(109 40 217 / 35%),
+      0 10px 30px -14px rgb(244 63 94 / 30%);
+  }
+  .dark .pf-card-floating:hover { border-color: rgb(139 92 246 / 50%); }
+  .pf-card-accent::before {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: 0 0 auto 0;
+    height: 2px;
+    background: linear-gradient(90deg, #F43F5E, #D946EF, #8B5CF6);
+  }
+}
+
+/* Atmospheric app background */
+.pf-atmosphere { background-image: linear-gradient(to bottom right, #DFE6F6, #E9E4F5, #F4E6EE); }
+.dark .pf-atmosphere { background: #090E1A; }
+.pf-atmosphere-dots {
+  background-image: radial-gradient(circle, rgb(99 102 241 / 7%) 1px, transparent 1.5px);
+  background-size: 24px 24px;
+}
+.dark .pf-atmosphere-dots { background-image: radial-gradient(circle, rgb(255 255 255 / 5%) 1px, transparent 1.5px); }
+.pf-aurora {
+  position: absolute;
+  width: 46vmax;
+  height: 46vmax;
+  border-radius: 50%;
+  filter: blur(64px);
+  will-change: transform;
+}
+.pf-aurora-coral { top: -16vmax; right: -12vmax; background: rgb(244 63 94 / 16%); animation: pf-aurora 18s ease-in-out infinite alternate; }
+.pf-aurora-violet { bottom: -18vmax; left: -12vmax; background: rgb(139 92 246 / 18%); animation: pf-aurora 24s ease-in-out infinite alternate-reverse; }
+.pf-aurora-indigo { top: 28%; left: 8%; background: rgb(99 102 241 / 12%); animation: pf-aurora 21s ease-in-out -7s infinite alternate; }
+.dark .pf-aurora-coral { background: rgb(244 63 94 / 14%); }
+@keyframes pf-aurora {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-6vmax, 5vmax, 0) scale(1.14); }
+}
+
+.pf-signal-bar { transform-origin: bottom; animation: pf-signal-bar 1.6s ease-in-out infinite; }
+@keyframes pf-signal-bar {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(.72); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-aurora, .pf-signal-bar { animation: none; }
+  .pf-bento-panel, .pf-card-floating { transition: none; }
+  .pf-card-floating:hover { transform: none; }
+}

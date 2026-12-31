@@ -8,6 +8,7 @@ import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, ComponentType, FormEvent } from "react";
 import { toast } from "sonner";
+import { ArrowLeft } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -20,10 +21,12 @@ import { useSession } from "@/hooks/use-session";
 import { useTerritory } from "@/contexts/TerritoryContext";
 import { MOCK_ALERTS } from "@/data/mockAlerts";
 import { createAlert } from "@/services/alertsService";
+import { getPetById } from "@/services/petsService";
 import { completeDemoIdentityVerification, type IdentityDocumentType } from "@/services/userService";
 import type { AlertStatus, Coordinates, PetAlert, Species } from "@/types/alerts";
+import type { PetProfile } from "@/types/pets";
 
-type ReportSearch = { lat?: number; lng?: number };
+type ReportSearch = { lat?: number; lng?: number; petId?: string };
 type LocationPickerProps = {
   value: Coordinates | null;
   onPick?: (lat: number, lng: number) => void;
@@ -52,13 +55,14 @@ const DOCUMENT_OPTIONS: { value: IdentityDocumentType; label: string }[] = [
   { value: "passport", label: "Pasaporte" },
   { value: "national-id", label: "ID" },
 ];
-const FIELD_CLASS = "w-full rounded-2xl border border-slate-200/90 bg-slate-50/80 px-4 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-500/25 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-100 dark:placeholder:text-slate-500";
 const REPORT_LABEL_CLASS = "mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300";
 const REPORT_INPUT_CLASS = "rounded-2xl border-slate-200/90 bg-slate-50/80 px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-500/25 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-100 dark:placeholder:text-slate-500";
 const REPORT_TEXTAREA_CLASS = `${REPORT_INPUT_CLASS} resize-none`;
 const SIZE_LABEL: Record<PetSize, string> = { small: "Pequeño", medium: "Mediano", large: "Grande" };
 const TYPE_LABEL: Record<AlertStatus, string> = { lost: "Perdida", sighted: "Avistada", found: "Encontrada" };
 const SPECIES_LABEL: Record<Species, string> = { dog: "perro", cat: "gato", other: "mascota" };
+const PET_SPECIES: Record<PetProfile["species"], Species> = { perro: "dog", gato: "cat", otro: "other" };
+const PET_SIZE: Record<PetProfile["size"], PetSize> = { pequeno: "small", mediano: "medium", grande: "large" };
 const MAX_PHOTO_BYTES = 1_000_000;
 const NOMINATIM_ENDPOINT = "https://nominatim.openstreetmap.org";
 const MIN_NOMINATIM_INTERVAL_MS = 1_000;
@@ -138,7 +142,9 @@ export const Route = createFileRoute("/report")({
   validateSearch: (search: Record<string, unknown>): ReportSearch => {
     const lat = parseCoordinate(search["lat"], -90, 90);
     const lng = parseCoordinate(search["lng"], -180, 180);
+    const petId = typeof search["petId"] === "string" ? search["petId"] : undefined;
     return {
+      ...(petId ? { petId } : {}),
       ...(lat !== undefined ? { lat } : {}),
       ...(lng !== undefined ? { lng } : {}),
     };
@@ -149,12 +155,13 @@ export const Route = createFileRoute("/report")({
 
 function ReportPage() {
   const navigate = useNavigate();
-  const { lat, lng } = Route.useSearch();
+  const { lat, lng, petId } = Route.useSearch();
   const { user, ready: sessionReady } = useSession();
   const { territory } = useTerritory();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const hasUrlCoordinates = lat !== undefined && lng !== undefined;
   const [status, setStatus] = useState<AlertStatus>("lost");
+  const [prefillNotice, setPrefillNotice] = useState("");
   const [species, setSpecies] = useState<Species>("dog");
   const [name, setName] = useState("");
   const [breed, setBreed] = useState("");
@@ -215,6 +222,40 @@ function ReportPage() {
       setRecenterRequest((request) => request + 1);
     }
   }, [hasUrlCoordinates, lat, lng]);
+
+  useEffect(() => {
+    if (!petId) return;
+    let active = true;
+    void getPetById(petId).then((pet) => {
+      if (!active) return;
+      if (!pet) {
+        setPrefillNotice("No encontramos esa mascota. Completa los datos manualmente.");
+        return;
+      }
+      const { emergency } = pet;
+      setStatus("lost");
+      setPhoto(pet.photoUrl);
+      setName(pet.name);
+      setSpecies(PET_SPECIES[pet.species]);
+      setBreed(pet.breed);
+      setApproximateAge(pet.ageLabel);
+      setSize(PET_SIZE[pet.size]);
+      setDistinctiveMarks(pet.colorAndMarks.slice(0, 140));
+      setDescription(`Se busca a ${pet.name}. Si tienes información, repórtala por PawFinds.`);
+      setTemperament([emergency.temperament, emergency.approachNotes].filter(Boolean).join(" ").slice(0, 300));
+      setMedicalInfo([
+        emergency.medicalConditions,
+        emergency.medications.length ? `Medicamentos: ${emergency.medications.join(", ")}.` : "",
+        emergency.allergies.length ? `Alergias: ${emergency.allergies.join(", ")}.` : "",
+      ].filter(Boolean).join(" ").slice(0, 300));
+      setHasMicrochip(pet.credentials.some((item) => item.type === "microchip" && item.status === "active"));
+      setPrefillNotice(`Cargamos la ficha de ${pet.name}. Solo confirma el punto en el mapa y publica.`);
+    }).catch((error: unknown) => {
+      console.error("No se pudo prellenar el reporte con la ficha.", error);
+      if (active) setPrefillNotice("No pudimos cargar la ficha. Completa los datos manualmente.");
+    });
+    return () => { active = false; };
+  }, [petId]);
 
   useEffect(() => () => {
     searchControllerRef.current?.abort();
@@ -468,12 +509,20 @@ function ReportPage() {
     }
   };
 
+  const goBack = () => {
+    if (window.history.length > 1) window.history.back();
+    else void navigate({ to: "/radar" });
+  };
+
   const MapComponent = mapComponent;
 
   return (
     <AppShell>
       <div className="relative isolate mx-auto max-w-6xl space-y-6 pb-24 pt-2">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[-5rem] -z-10 h-80 rounded-full bg-[radial-gradient(ellipse_at_top,rgba(244,63,94,0.07),rgba(139,92,246,0.055)_42%,transparent_72%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(244,63,94,0.11),rgba(139,92,246,0.09)_42%,transparent_72%)]" />
+        <button type="button" onClick={goBack} className="relative z-10 inline-flex items-center gap-2 rounded-full border bg-white/90 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm backdrop-blur-md transition motion-safe:hover:-translate-x-0.5 dark:bg-slate-900/85 dark:text-slate-200">
+          <ArrowLeft className="h-4 w-4" /> Volver
+        </button>
         <header className={`relative z-10 flex flex-col gap-6 bg-gradient-to-br from-white/95 via-rose-50/35 to-violet-50/45 p-6 dark:from-slate-900/90 dark:via-rose-950/20 dark:to-violet-950/30 sm:p-8 lg:flex-row lg:items-center lg:justify-between ${REPORT_FRAME_CLASS}`}>
           <div className="min-w-0">
             <p className="inline-flex items-center gap-2 rounded-full border border-violet-200/70 bg-gradient-to-r from-rose-500/[0.07] to-violet-500/[0.09] px-3 py-1.5 text-xs font-semibold tracking-wide text-violet-700 dark:border-white/10 dark:text-violet-200">
@@ -534,6 +583,9 @@ function ReportPage() {
           </section>
         ) : (
           <form onSubmit={(event) => void handleSubmit(event)} className="relative z-10 space-y-5">
+            {prefillNotice ? (
+              <p role="status" className="rounded-2xl border border-violet-200/80 bg-violet-50 p-4 text-sm font-semibold text-violet-800 dark:border-violet-400/20 dark:bg-violet-500/10 dark:text-violet-100">{prefillNotice}</p>
+            ) : null}
             <div className="grid items-start gap-5 lg:grid-cols-2">
               <div className="space-y-5">
                 <section className={REPORT_CARD_CLASS}>
@@ -798,10 +850,15 @@ function ReportPage() {
           </DialogHeader>
           {verificationStep === "document" ? (
             <div className="space-y-3">
-              <Label htmlFor="identity-document">Elige el tipo de documento</Label>
-              <select id="identity-document" value={documentType} onChange={(event) => setDocumentType(event.target.value as IdentityDocumentType)} className={FIELD_CLASS}>
-                {DOCUMENT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
+              <p className="text-sm font-medium">Elige el tipo de documento</p>
+              <div role="group" aria-label="Tipo de documento" className="grid grid-cols-3 gap-1 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-1 dark:border-white/10 dark:bg-white/[0.04]">
+                {DOCUMENT_OPTIONS.map((option) => (
+                  <button key={option.value} type="button" aria-pressed={documentType === option.value} onClick={() => setDocumentType(option.value)}
+                    className={`rounded-xl px-3 py-2.5 text-xs font-semibold transition ${documentType === option.value ? "bg-white text-slate-900 shadow-sm dark:bg-white/10 dark:text-white" : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"}`}>
+                    {option.label}
+                  </button>
+                ))}
+              </div>
               <p className="text-sm text-muted-foreground">En esta demo solo simularemos una validación segura. No selecciones ni cargues archivos.</p>
             </div>
           ) : (

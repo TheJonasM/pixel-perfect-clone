@@ -113,7 +113,8 @@ export function RastroWidget() {
     if (introTheme !== (dark ? "dark" : "light")) setIntroPlaying(false);
   }, [dark, introPlaying, introTheme, open]);
 
-  if (pathname.startsWith("/login") || !portalReady) return null;
+  const hidden = pathname.startsWith("/login") || pathname.startsWith("/pet/") || pathname === "/report";
+  if (hidden || !portalReady) return null;
 
   const launcherVisible = !open && !footerVisible;
   const onRadar = pathname.startsWith("/radar");

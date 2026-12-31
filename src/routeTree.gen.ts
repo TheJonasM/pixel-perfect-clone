@@ -32,6 +32,8 @@ import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VolunteersRouteImport } from './routes/volunteers'
 import { Route as AlertsIdRouteImport } from './routes/alerts.$id'
+import { Route as PetPawfindsIdRouteImport } from './routes/pet.$pawfindsId'
+import { Route as PetsIdRouteImport } from './routes/pets.$id'
 import { Route as ProfileEditRouteImport } from './routes/profile.edit'
 
 const IndexRoute = IndexRouteImport.update({
@@ -149,6 +151,16 @@ const AlertsIdRoute = AlertsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AlertsRoute,
 } as any)
+const PetPawfindsIdRoute = PetPawfindsIdRouteImport.update({
+  id: '/pet/$pawfindsId',
+  path: '/pet/$pawfindsId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PetsIdRoute = PetsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => PetsRoute,
+} as any)
 const ProfileEditRoute = ProfileEditRouteImport.update({
   id: '/edit',
   path: '/edit',
@@ -169,7 +181,7 @@ export interface FileRoutesByFullPath {
   '/notifications': typeof NotificationsRoute
   '/organizations': typeof OrganizationsRoute
   '/panel': typeof PanelRoute
-  '/pets': typeof PetsRoute
+  '/pets': typeof PetsRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRouteWithChildren
   '/radar': typeof RadarRoute
@@ -179,6 +191,8 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/volunteers': typeof VolunteersRoute
   '/alerts/$id': typeof AlertsIdRoute
+  '/pet/$pawfindsId': typeof PetPawfindsIdRoute
+  '/pets/$id': typeof PetsIdRoute
   '/profile/edit': typeof ProfileEditRoute
 }
 export interface FileRoutesByTo {
@@ -195,7 +209,7 @@ export interface FileRoutesByTo {
   '/notifications': typeof NotificationsRoute
   '/organizations': typeof OrganizationsRoute
   '/panel': typeof PanelRoute
-  '/pets': typeof PetsRoute
+  '/pets': typeof PetsRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRouteWithChildren
   '/radar': typeof RadarRoute
@@ -205,6 +219,8 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/volunteers': typeof VolunteersRoute
   '/alerts/$id': typeof AlertsIdRoute
+  '/pet/$pawfindsId': typeof PetPawfindsIdRoute
+  '/pets/$id': typeof PetsIdRoute
   '/profile/edit': typeof ProfileEditRoute
 }
 export interface FileRoutesById {
@@ -222,7 +238,7 @@ export interface FileRoutesById {
   '/notifications': typeof NotificationsRoute
   '/organizations': typeof OrganizationsRoute
   '/panel': typeof PanelRoute
-  '/pets': typeof PetsRoute
+  '/pets': typeof PetsRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRouteWithChildren
   '/radar': typeof RadarRoute
@@ -232,6 +248,8 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/volunteers': typeof VolunteersRoute
   '/alerts/$id': typeof AlertsIdRoute
+  '/pet/$pawfindsId': typeof PetPawfindsIdRoute
+  '/pets/$id': typeof PetsIdRoute
   '/profile/edit': typeof ProfileEditRoute
 }
 export interface FileRouteTypes {
@@ -260,6 +278,8 @@ export interface FileRouteTypes {
     | '/terms'
     | '/volunteers'
     | '/alerts/$id'
+    | '/pet/$pawfindsId'
+    | '/pets/$id'
     | '/profile/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -286,6 +306,8 @@ export interface FileRouteTypes {
     | '/terms'
     | '/volunteers'
     | '/alerts/$id'
+    | '/pet/$pawfindsId'
+    | '/pets/$id'
     | '/profile/edit'
   id:
     | '__root__'
@@ -312,6 +334,8 @@ export interface FileRouteTypes {
     | '/terms'
     | '/volunteers'
     | '/alerts/$id'
+    | '/pet/$pawfindsId'
+    | '/pets/$id'
     | '/profile/edit'
   fileRoutesById: FileRoutesById
 }
@@ -329,7 +353,7 @@ export interface RootRouteChildren {
   NotificationsRoute: typeof NotificationsRoute
   OrganizationsRoute: typeof OrganizationsRoute
   PanelRoute: typeof PanelRoute
-  PetsRoute: typeof PetsRoute
+  PetsRoute: typeof PetsRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRouteWithChildren
   RadarRoute: typeof RadarRoute
@@ -338,6 +362,7 @@ export interface RootRouteChildren {
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   VolunteersRoute: typeof VolunteersRoute
+  PetPawfindsIdRoute: typeof PetPawfindsIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -503,6 +528,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AlertsIdRouteImport
       parentRoute: typeof AlertsRoute
     }
+    '/pet/$pawfindsId': {
+      id: '/pet/$pawfindsId'
+      path: '/pet/$pawfindsId'
+      fullPath: '/pet/$pawfindsId'
+      preLoaderRoute: typeof PetPawfindsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pets/$id': {
+      id: '/pets/$id'
+      path: '/$id'
+      fullPath: '/pets/$id'
+      preLoaderRoute: typeof PetsIdRouteImport
+      parentRoute: typeof PetsRoute
+    }
     '/profile/edit': {
       id: '/profile/edit'
       path: '/edit'
@@ -523,6 +562,16 @@ const AlertsRouteChildren: AlertsRouteChildren = {
 
 const AlertsRouteWithChildren =
   AlertsRoute._addFileChildren(AlertsRouteChildren)
+
+interface PetsRouteChildren {
+  PetsIdRoute: typeof PetsIdRoute
+}
+
+const PetsRouteChildren: PetsRouteChildren = {
+  PetsIdRoute: PetsIdRoute,
+}
+
+const PetsRouteWithChildren = PetsRoute._addFileChildren(PetsRouteChildren)
 
 interface ProfileRouteChildren {
   ProfileEditRoute: typeof ProfileEditRoute
@@ -549,7 +598,7 @@ const rootRouteChildren: RootRouteChildren = {
   NotificationsRoute: NotificationsRoute,
   OrganizationsRoute: OrganizationsRoute,
   PanelRoute: PanelRoute,
-  PetsRoute: PetsRoute,
+  PetsRoute: PetsRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRouteWithChildren,
   RadarRoute: RadarRoute,
@@ -558,6 +607,7 @@ const rootRouteChildren: RootRouteChildren = {
   SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   VolunteersRoute: VolunteersRoute,
+  PetPawfindsIdRoute: PetPawfindsIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
