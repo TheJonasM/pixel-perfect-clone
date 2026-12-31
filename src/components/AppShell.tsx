@@ -34,7 +34,7 @@ const NAV: NavItem[] = [
   { label: "Radar", icon: faMapLocationDot, to: "/radar" },
   { label: "Alertas", icon: faTriangleExclamation, to: "/alerts" },
   { label: "Comunidad", icon: faUsers, to: "/community", soon: true },
-  { label: "Organizaciones", icon: faBuilding, to: "/organizations", soon: true },
+  { label: "Organizaciones", icon: faBuilding, to: "/organizations" },
   { label: "Voluntarios", icon: faHandsHolding, to: "/volunteers", soon: true },
   { label: "Eventos", icon: faCalendarDays, to: "/events", soon: true },
   { label: "Donaciones", icon: faHeart, to: "/donations", soon: true },
@@ -172,7 +172,7 @@ export function MobileMenu() {
 }
 
 function isActivePath(path: string, to: string) {
-  return to === "/pets" ? path.startsWith("/pets") : path === to;
+  return to === "/pets" || to === "/organizations" ? path.startsWith(to) : path === to;
 }
 
 function NavLink({ item, active = false }: { item: NavItem; active?: boolean }) {

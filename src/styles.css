@@ -503,6 +503,84 @@
   .pf-pet-pin::before { animation: none; opacity: 0; }
 }
 
+/* Organizations: category accent, set per element through --pf-accent */
+.pf-accent-soft {
+  background: color-mix(in srgb, var(--pf-accent) 12%, transparent);
+  color: color-mix(in srgb, var(--pf-accent) 85%, black);
+}
+.dark .pf-accent-soft {
+  background: color-mix(in srgb, var(--pf-accent) 24%, transparent);
+  color: color-mix(in srgb, var(--pf-accent) 45%, white);
+}
+
+/* Organizations map: teardrop pins whose tip sits on the coordinate */
+.pf-org-pin { position: absolute; transform: translate(-50%, -100%); padding-bottom: 7px; }
+.pf-org-pin-body {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: 38px;
+  height: 38px;
+  transform-origin: 50% calc(100% + 7px);
+  transition: scale .2s ease-out;
+}
+.pf-org-pin-head {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--pf-accent);
+  color: white;
+  box-shadow: 0 6px 14px rgb(15 23 42 / 30%);
+}
+.pf-org-pin-body::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 6px);
+  bottom: -4px;
+  width: 12px;
+  height: 12px;
+  rotate: 45deg;
+  border-right: 2px solid white;
+  border-bottom: 2px solid white;
+  border-bottom-right-radius: 3px;
+  background: var(--pf-accent);
+}
+.pf-org-pin-ring,
+.pf-org-pin-halo { position: absolute; z-index: -1; border-radius: 50%; }
+.pf-org-pin-ring {
+  inset: -5px;
+  background: linear-gradient(135deg, #F43F5E, #8B5CF6);
+  box-shadow: 0 0 16px 4px rgb(139 92 246 / 55%);
+  opacity: 0;
+  transition: opacity .2s ease-out;
+}
+.pf-org-pin-halo { inset: 0; background: var(--pf-accent); animation: pf-org-halo 2.4s ease-out infinite; }
+.pf-org-pin:hover .pf-org-pin-body { scale: 1.08; }
+.pf-org-pin-active .pf-org-pin-body,
+.pf-org-pin-active:hover .pf-org-pin-body { scale: 1.15; }
+.pf-org-pin-active .pf-org-pin-ring { opacity: 1; }
+@keyframes pf-org-halo {
+  0% { opacity: .5; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.8); }
+}
+
+/* Organizations booking: chosen day or time slot */
+.pf-slot-active {
+  border-color: transparent !important;
+  background: linear-gradient(#0F172A, #0F172A) padding-box, linear-gradient(135deg, #F43F5E, #8B5CF6) border-box !important;
+  color: white !important;
+  box-shadow: 0 0 0 2px rgb(139 92 246 / 28%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-org-pin-body, .pf-org-pin-ring { transition: none; }
+  .pf-org-pin-halo { animation: none; opacity: 0; }
+}
+
 /* Rescue operations room */
 .pf-pet-pin-alert::before { background: #F43F5E; }
 .pf-zone-alert { animation: pf-zone-alert 1.2s ease-in-out infinite; }
