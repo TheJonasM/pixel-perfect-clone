@@ -5,6 +5,7 @@ import {
   faUsers, faBuilding, faHandsHolding, faCalendarDays, faHeart, faComments, faDog, faGear,
   faShieldHalved, faPlus, faBell, faBars, faUser,
 } from "@fortawesome/free-solid-svg-icons";
+import { ArrowLeft } from "lucide-react";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { Icon } from "./Icon";
 import { TerritorySelector } from "@/components/TerritorySelector";
@@ -33,7 +34,7 @@ const NAV: NavItem[] = [
   { label: "Panel", icon: faGauge, to: "/panel" },
   { label: "Radar", icon: faMapLocationDot, to: "/radar" },
   { label: "Alertas", icon: faTriangleExclamation, to: "/alerts" },
-  { label: "Comunidad", icon: faUsers, to: "/community", soon: true },
+  { label: "Comunidad", icon: faUsers, to: "/community" },
   { label: "Organizaciones", icon: faBuilding, to: "/organizations" },
   { label: "Voluntarios", icon: faHandsHolding, to: "/volunteers", soon: true },
   { label: "Eventos", icon: faCalendarDays, to: "/events", soon: true },
@@ -56,7 +57,7 @@ export function Logo() {
       <span className="grid h-10 w-10 place-items-center rounded-full bg-brand text-primary-foreground shadow-soft dark:text-navy">
         <Icon icon={faPaw} />
       </span>
-      <span className="text-xl font-extrabold tracking-tight">PawFinds</span>
+      <span className="text-xl font-extrabold tracking-tight max-[420px]:sr-only">PawFinds</span>
     </Link>
   );
 }
@@ -91,7 +92,11 @@ export function UserMenu() {
     >
       <span className="relative inline-flex h-full w-full items-center justify-center p-0 leading-none">
         {user.photoURL ? <img src={user.photoURL} alt="" className="absolute inset-0 h-full w-full rounded-full object-cover" /> : initials(user.displayName)}
-        {user.verified && <span title="Verificado" className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full border-2 border-card bg-violet text-[8px] text-white">✓</span>}
+        {user.verified && (
+          <span className="absolute -bottom-1 -right-1">
+            <span aria-label="Verificado" data-tip="Verificado" className="pf-tip pf-tip-end grid h-4 w-4 place-items-center rounded-full border-2 border-card bg-violet text-[8px] text-white">✓</span>
+          </span>
+        )}
       </span>
     </Link>
   ) : (
@@ -172,7 +177,7 @@ export function MobileMenu() {
 }
 
 function isActivePath(path: string, to: string) {
-  return to === "/pets" || to === "/organizations" ? path.startsWith(to) : path === to;
+  return to === "/pets" || to === "/organizations" || to === "/community" ? path.startsWith(to) : path === to;
 }
 
 function NavLink({ item, active = false }: { item: NavItem; active?: boolean }) {
@@ -235,7 +240,12 @@ export function AppShell({ children, fullBleed }: { children: ReactNode; fullBle
     <div className="min-h-screen bg-background">
       {tintCanvas ? <AtmosphereBackground /> : null}
       <header className="glass sticky top-0 z-[1000] grid h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 border-x-0 border-t-0 bg-white/95 backdrop-blur-md px-4 dark:bg-slate-950/95 lg:px-6">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
+          {path !== "/" ? (
+            <button type="button" aria-label="Volver" data-tip="Volver" onClick={() => window.history.back()} className="pf-tip grid h-9 w-9 shrink-0 place-items-center rounded-xl text-muted-foreground transition hover:bg-muted hover:text-foreground">
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+          ) : null}
           <MobileMenu />
           <Logo />
         </div>
