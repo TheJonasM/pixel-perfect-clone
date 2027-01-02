@@ -2,15 +2,28 @@ import { useState } from "react";
 import { Languages } from "lucide-react";
 import { translateToSpanish } from "@/services/communityService";
 
+const HASHTAG = /(#[\p{L}\p{N}_]+)/u;
+
 /** Text with an on-demand Spanish version when it was written in another language. */
-export function TranslatableText({ text, translation, className = "" }: { text: string; translation?: string | undefined; className?: string }) {
+export function TranslatableText({ text, translation, className = "", onHashtag }: {
+  text: string;
+  translation?: string | undefined;
+  className?: string;
+  onHashtag?: (tag: string) => void;
+}) {
   const [showing, setShowing] = useState(false);
   const spanish = translation ?? translateToSpanish(text);
+  const shown = showing && spanish ? spanish : text;
 
   return (
     <div>
       <p key={String(showing)} lang={spanish && !showing ? "en" : "es"} className={`${className} ${showing ? "pf-rise" : ""}`}>
-        {showing && spanish ? spanish : text}
+        {onHashtag
+          // Splitting on a capture group leaves the hashtags at the odd positions.
+          ? shown.split(HASHTAG).map((part, index) => index % 2 ? (
+            <button key={index} type="button" onClick={() => onHashtag(part)} className="font-bold text-violet-600 hover:underline dark:text-violet-300">{part}</button>
+          ) : part)
+          : shown}
       </p>
       {spanish ? (
         <div className="mt-1 flex flex-wrap items-center gap-2">

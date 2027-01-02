@@ -9,8 +9,8 @@ import { ArrowLeft } from "lucide-react";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { Icon } from "./Icon";
 import { TerritorySelector } from "@/components/TerritorySelector";
-import { initials, useSession } from "@/hooks/use-session";
-import { THEME_STORAGE_KEY } from "@/lib/theme";
+import { UserMenu } from "@/components/UserMenu";
+import { setDarkTheme, useDarkTheme } from "@/lib/theme";
 import {
   Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger,
 } from "@/components/ui/sheet";
@@ -63,48 +63,15 @@ export function Logo() {
 }
 
 export function ThemeToggle() {
-  const [dark, setDark] = useState(false);
-  useEffect(() => setDark(document.documentElement.classList.contains("dark")), []);
-  const toggle = () => {
-    const next = !document.documentElement.classList.contains("dark");
-    setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, next ? "dark" : "light");
-    } catch (error) {
-      console.error("No se pudo guardar la preferencia de tema.", error);
-    }
-  };
+  const dark = useDarkTheme();
   return (
-    <button onClick={toggle} aria-label={dark ? "Cambiar a tema claro" : "Cambiar a tema oscuro"} className="grid h-10 w-10 place-items-center rounded-xl hover:bg-muted transition">
+    <button onClick={() => setDarkTheme(!document.documentElement.classList.contains("dark"))} aria-label={dark ? "Cambiar a tema claro" : "Cambiar a tema oscuro"} className="grid h-10 w-10 place-items-center rounded-xl hover:bg-muted transition">
       <Icon icon={dark ? faSun : faMoon} />
     </button>
   );
 }
 
-export function UserMenu() {
-  const { user } = useSession();
-  return user ? (
-    <Link
-      to="/profile"
-      aria-label="Ver perfil"
-      className="ml-1 inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand p-0 text-sm font-bold leading-none text-primary-foreground dark:text-navy"
-    >
-      <span className="relative inline-flex h-full w-full items-center justify-center p-0 leading-none">
-        {user.photoURL ? <img src={user.photoURL} alt="" className="absolute inset-0 h-full w-full rounded-full object-cover" /> : initials(user.displayName)}
-        {user.verified && (
-          <span className="absolute -bottom-1 -right-1">
-            <span aria-label="Verificado" data-tip="Verificado" className="pf-tip pf-tip-end grid h-4 w-4 place-items-center rounded-full border-2 border-card bg-violet text-[8px] text-white">✓</span>
-          </span>
-        )}
-      </span>
-    </Link>
-  ) : (
-    <Link to="/login" className="ml-1 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-muted">
-      Acceso
-    </Link>
-  );
-}
+export { UserMenu };
 
 function HeaderSearch() {
   const navigate = useNavigate();

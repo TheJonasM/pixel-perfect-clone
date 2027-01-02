@@ -5,7 +5,7 @@ import { primaryButtonClass, secondaryButtonClass } from "@/components/pets/ui";
 import { sendWalkInvite, setRelation, toggleTrustCircle } from "@/services/communityService";
 import type { CommunityMember } from "@/types/community";
 import { CommunityModal } from "./CommunityModal";
-import { attempt, Avatar, copyLink, MessageButton, RelationButton, useMe } from "./shared";
+import { attempt, Avatar, AvatarHover, copyLink, MessageButton, NAME_LINK, profileFor, ProfileHover, ProfileNavigateContext, RelationButton, useMe } from "./shared";
 
 export type ManadaTab = "friends" | "requests" | "discover" | "qr";
 
@@ -26,19 +26,22 @@ function Empty({ children }: { children: ReactNode }) {
 
 function Person({ member, highlight = false, children }: { member: CommunityMember; highlight?: boolean; children: ReactNode }) {
   const [expanded, setExpanded] = useState(false);
+  const profile = profileFor(member.name, member.avatar, [member], useMe());
   return (
     <li className={`rounded-2xl border p-3 transition hover:-translate-y-0.5 hover:shadow-md motion-reduce:hover:translate-y-0 ${highlight ? "pf-accepted border-emerald-400 bg-emerald-50/80 dark:bg-emerald-400/10" : "border-slate-200/80 hover:border-violet-300 dark:border-white/10 dark:hover:border-violet-300/40"}`}>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)} className="flex min-w-0 flex-1 basis-48 items-center gap-3 text-left">
-          <Avatar src={member.avatar} name={member.name} className="h-11 w-11" />
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1 text-sm font-bold text-slate-900 dark:text-white">
-              <span className="truncate">{member.name}</span>
-              <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${expanded ? "rotate-180" : ""}`} />
-            </span>
-            <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{member.petName} · {member.neighborhood}</span>
-          </span>
-        </button>
+        <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
+          <AvatarHover profile={profile} size="h-11 w-11" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+              <ProfileHover profile={profile} className={NAME_LINK}>{member.name}</ProfileHover>
+            </p>
+            <button type="button" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)} className="flex max-w-full items-center gap-1 text-left text-xs text-slate-500 hover:text-violet-600 dark:text-slate-400 dark:hover:text-violet-300">
+              <span className="truncate">{member.petName} · {member.neighborhood}</span>
+              <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${expanded ? "rotate-180" : ""}`} />
+            </button>
+          </div>
+        </div>
         <div className="flex flex-wrap items-center gap-2">{children}</div>
       </div>
       {expanded ? (
@@ -120,6 +123,7 @@ export function ManadaModal({ members, initialTab = "friends", onClose }: { memb
   };
 
   return (
+    <ProfileNavigateContext.Provider value={onClose}>
     <CommunityModal
       title="Tu Manada"
       description="Tus vecinos de confianza y sus peludos"
@@ -225,11 +229,15 @@ export function ManadaModal({ members, initialTab = "friends", onClose }: { memb
                   <div className="flex items-center gap-3">
                     <div className="relative">
                       <Avatar src={member.petAvatar} name={member.petName} className="h-14 w-14" />
-                      <Avatar src={member.avatar} name={member.name} className="absolute -bottom-1 -right-2 h-7 w-7 ring-2 ring-white dark:ring-slate-900" />
+                      <span className="absolute -bottom-1 -right-2 inline-flex">
+                        <AvatarHover profile={profileFor(member.name, member.avatar, members, me)} size="h-7 w-7" ringed />
+                      </span>
                     </div>
                     <div className="min-w-0 pl-1">
                       <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{member.petName} · {member.petBreed}</p>
-                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">{member.name} · {member.neighborhood}</p>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                        <ProfileHover profile={profileFor(member.name, member.avatar, members, me)} className={NAME_LINK}>{member.name}</ProfileHover> · {member.neighborhood}
+                      </p>
                     </div>
                   </div>
                   <ul className="flex-1 space-y-1 text-xs text-slate-600 dark:text-slate-300">
@@ -258,5 +266,6 @@ export function ManadaModal({ members, initialTab = "friends", onClose }: { memb
         {tab === "qr" ? <MyQr url={inviteUrl} /> : null}
       </div>
     </CommunityModal>
+    </ProfileNavigateContext.Provider>
   );
 }

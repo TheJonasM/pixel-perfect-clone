@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, X } from "lucide-react";
+import { useModalLayer } from "./videoStore";
 
 export function BackButton({ onClick, dark = false }: { onClick: () => void; dark?: boolean }) {
   return (
@@ -32,6 +33,7 @@ export function CommunityModal({ title, description, icon, subheader, scrollKey,
   children: ReactNode;
 }) {
   const titleId = useId();
+  const isTop = useModalLayer();
   const dialogRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -45,7 +47,9 @@ export function CommunityModal({ title, description, icon, subheader, scrollKey,
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeRef.current();
+      if (event.key !== "Escape" || event.defaultPrevented || !isTop()) return;
+      event.preventDefault();
+      closeRef.current();
     };
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
@@ -55,7 +59,7 @@ export function CommunityModal({ title, description, icon, subheader, scrollKey,
       window.removeEventListener("keydown", onKeyDown);
       previousFocus?.focus({ preventScroll: true });
     };
-  }, []);
+  }, [isTop]);
 
   return createPortal(
     <div

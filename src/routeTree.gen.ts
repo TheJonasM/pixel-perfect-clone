@@ -35,6 +35,7 @@ import { Route as AlertsIdRouteImport } from './routes/alerts.$id'
 import { Route as PetPawfindsIdRouteImport } from './routes/pet.$pawfindsId'
 import { Route as PetsIdRouteImport } from './routes/pets.$id'
 import { Route as ProfileEditRouteImport } from './routes/profile.edit'
+import { Route as CommunityProfileUserIdRouteImport } from './routes/community_.profile.$userId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -166,6 +167,11 @@ const ProfileEditRoute = ProfileEditRouteImport.update({
   path: '/edit',
   getParentRoute: () => ProfileRoute,
 } as any)
+const CommunityProfileUserIdRoute = CommunityProfileUserIdRouteImport.update({
+  id: '/community_/profile/$userId',
+  path: '/community/profile/$userId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -194,6 +200,7 @@ export interface FileRoutesByFullPath {
   '/pet/$pawfindsId': typeof PetPawfindsIdRoute
   '/pets/$id': typeof PetsIdRoute
   '/profile/edit': typeof ProfileEditRoute
+  '/community/profile/$userId': typeof CommunityProfileUserIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -222,6 +229,7 @@ export interface FileRoutesByTo {
   '/pet/$pawfindsId': typeof PetPawfindsIdRoute
   '/pets/$id': typeof PetsIdRoute
   '/profile/edit': typeof ProfileEditRoute
+  '/community/profile/$userId': typeof CommunityProfileUserIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -251,6 +259,7 @@ export interface FileRoutesById {
   '/pet/$pawfindsId': typeof PetPawfindsIdRoute
   '/pets/$id': typeof PetsIdRoute
   '/profile/edit': typeof ProfileEditRoute
+  '/community_/profile/$userId': typeof CommunityProfileUserIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -281,6 +290,7 @@ export interface FileRouteTypes {
     | '/pet/$pawfindsId'
     | '/pets/$id'
     | '/profile/edit'
+    | '/community/profile/$userId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -309,6 +319,7 @@ export interface FileRouteTypes {
     | '/pet/$pawfindsId'
     | '/pets/$id'
     | '/profile/edit'
+    | '/community/profile/$userId'
   id:
     | '__root__'
     | '/'
@@ -337,6 +348,7 @@ export interface FileRouteTypes {
     | '/pet/$pawfindsId'
     | '/pets/$id'
     | '/profile/edit'
+    | '/community_/profile/$userId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -363,6 +375,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   VolunteersRoute: typeof VolunteersRoute
   PetPawfindsIdRoute: typeof PetPawfindsIdRoute
+  CommunityProfileUserIdRoute: typeof CommunityProfileUserIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -549,6 +562,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileEditRouteImport
       parentRoute: typeof ProfileRoute
     }
+    '/community_/profile/$userId': {
+      id: '/community_/profile/$userId'
+      path: '/community/profile/$userId'
+      fullPath: '/community/profile/$userId'
+      preLoaderRoute: typeof CommunityProfileUserIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -608,6 +628,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   VolunteersRoute: VolunteersRoute,
   PetPawfindsIdRoute: PetPawfindsIdRoute,
+  CommunityProfileUserIdRoute: CommunityProfileUserIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

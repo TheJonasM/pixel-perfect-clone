@@ -1,16 +1,16 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
-  BadgeCheck, Check, CircleAlert, CircleCheck, Clock, Dog, HandHeart, Heart, MapPin, MessageCircle, Music2,
-  PawPrint, Pause, Play, Sparkles, UserCheck, UserPlus, Users, type LucideIcon,
+  BadgeCheck, Check, CircleAlert, CircleCheck, Clock, Dog, Heart, MapPin, MessageCircle, Music2,
+  PawPrint, Pause, Play, ShieldCheck, Stethoscope, HouseHeart, HeartHandshake, UserCheck, UserPlus, Users,
 } from "lucide-react";
 import { initials, useSession } from "@/hooks/use-session";
-import { GIF_CATALOG, MESSAGE_TARGET_KEY, setRelation, TRACK_CATALOG } from "@/services/communityService";
+import { COMMUNITY_CHANGE_EVENT, findPublicAccount, getCommunityAvatar, GIF_CATALOG, ME_ID, MESSAGE_TARGET_KEY, publicUserIdByName, setRelation, TRACK_CATALOG } from "@/services/communityService";
 import type {
   CommunityGif, CommunityMember, CommunityStory, CommunityTrack, ReactionType, StickerPosition, StoryFilter, StoryLayout,
 } from "@/types/community";
-import { PawFindsReactionIcon } from "./icons";
+import { CareReactionIcon, PawFindsReactionIcon, TreatReactionIcon } from "./icons";
 
 export const BRAND_GRADIENT = "bg-gradient-to-r from-[#F43F5E] to-[#8B5CF6]";
 
@@ -106,9 +106,70 @@ export function useDismiss(open: boolean, close: () => void, ref: RefObject<HTML
 
 export function useMe() {
   const { user } = useSession();
+  const [communityAvatar, setCommunityAvatar] = useState("");
+  useEffect(() => {
+    const sync = () => {
+      try {
+        setCommunityAvatar(getCommunityAvatar());
+      } catch (error) {
+        console.error("No se pudo leer la foto de Comunidad.", error);
+      }
+    };
+    sync();
+    window.addEventListener(COMMUNITY_CHANGE_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(COMMUNITY_CHANGE_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
   const name = user?.displayName || "Valentina Ríos";
   const handle = name.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim().replace(/\s+/g, ".");
-  return { name, handle, avatar: user?.photoURL ?? "", verified: Boolean(user?.verified) };
+  const verified = Boolean(user?.verified);
+  // Role seals are only granted to verified accounts.
+  const roleBadge = !verified ? undefined
+    : user?.communityRole === "Rescatista" ? "Rescatista"
+    : user?.communityRole === "Veterinaria / Refugio" ? "Refugio Aliado"
+    : undefined;
+  return { name, handle, avatar: communityAvatar || user?.photoURL || "", verified, roleBadge, city: user?.city ?? "" };
+}
+
+const ROLE_BADGES: Record<string, { icon: typeof ShieldCheck; tone: string }> = {
+  "Vet Verificado": { icon: Stethoscope, tone: "bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-200" },
+  "Refugio Aliado": { icon: HouseHeart, tone: "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200" },
+  Rescatista: { icon: ShieldCheck, tone: "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200" },
+  Voluntaria: { icon: HeartHandshake, tone: "bg-violet-100 text-violet-800 dark:bg-violet-400/15 dark:text-violet-200" },
+};
+
+export const isRoleBadge = (badge: string | undefined): badge is string => Boolean(badge && badge in ROLE_BADGES);
+
+/** Verified role seal; renders nothing for ordinary neighbors. */
+export function RoleBadge({ badge }: { badge: string | undefined }) {
+  if (!isRoleBadge(badge)) return null;
+  const { icon: Icon, tone } = ROLE_BADGES[badge]!;
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 align-middle text-[10px] font-bold ${tone}`}>
+      <Icon aria-hidden="true" className="h-3 w-3" /> {badge}
+    </span>
+  );
+}
+
+export function profileFor(name: string, avatar: string, members: CommunityMember[], me: ReturnType<typeof useMe>): Profile {
+  if (name === me.name) return { ...me, userId: ME_ID, badge: "Tu perfil", member: undefined, self: true };
+  const member = members.find((item) => item.name === name);
+  const userId = publicUserIdByName(name, members);
+  if (member) return { userId, name, handle: member.handle, avatar: member.avatar, verified: member.verified, badge: member.badge, member, self: false };
+  const account = findPublicAccount(userId);
+  return { userId, name, handle: account?.handle ?? name.toLowerCase().replace(/\s+/g, "."), avatar, verified: Boolean(account), badge: account?.badge ?? "Vecino", member: undefined, self: false };
+}
+
+/** Profile of the author of a Short or video: the user, a neighbor or an account. */
+export function authorProfile(authorId: string, members: CommunityMember[], me: ReturnType<typeof useMe>): Profile {
+  if (authorId === ME_ID) return { ...me, userId: ME_ID, badge: "Tu perfil", member: undefined, self: true };
+  const member = members.find((item) => item.id === authorId);
+  if (member) return { userId: member.id, name: member.name, handle: member.handle, avatar: member.avatar, verified: member.verified, badge: member.badge, member, self: false };
+  const account = findPublicAccount(authorId) ?? findPublicAccount("pawfinds")!;
+  return { userId: account.userId, name: account.displayName, handle: account.handle, avatar: account.avatarUrl, verified: true, badge: account.badge, member: undefined, self: false };
 }
 
 /* ---------- Images ---------- */
@@ -128,6 +189,13 @@ export function Avatar({ src, name, className = "h-10 w-10" }: { src: string; na
     <img src={src} alt={name} loading="lazy" onError={onError} className={`shrink-0 rounded-full object-cover ${className}`} />
   );
 }
+
+/** Lift and coral-to-violet halo shared by every clickable person avatar. */
+export const AVATAR_FLOAT = "rounded-full transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:ring-2 hover:ring-violet-400/80 hover:shadow-[0_0_14px_rgba(244,63,94,0.35)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100";
+
+/** Hover highlight for a person's name, on light and dark surfaces. */
+export const NAME_LINK = "transition-colors hover:text-violet-600 hover:underline aria-expanded:text-violet-600 dark:hover:text-violet-300 dark:aria-expanded:text-violet-300";
+export const NAME_LINK_ON_DARK = "transition-colors hover:text-violet-300 hover:underline aria-expanded:text-violet-300";
 
 /** Photo with a gradient fallback. The parent or className sets the size. */
 export function Photo({ src, alt, className = "", style }: { src: string; alt: string; className?: string; style?: CSSProperties }) {
@@ -360,39 +428,34 @@ export const REACTIONS: Record<ReactionType, { label: string; color: string; bac
   love: { label: "Me encanta", color: "#F43F5E", background: "#F43F5E" },
   paw: { label: "¡Huellita!", color: "#8B5CF6", background: "linear-gradient(135deg, #F43F5E, #8B5CF6)" },
   joy: { label: "¡Qué alegría!", color: "#F59E0B", background: "#F59E0B" },
-  support: { label: "Apoyo", color: "#10B981", background: "#10B981" },
+  care: { label: "¡Cuentas conmigo!", color: "#10B981", background: "#10B981" },
 };
 
-const GLYPHS: Record<Exclude<ReactionType, "paw">, { icon: LucideIcon; fillOpacity: number }> = {
-  love: { icon: Heart, fillOpacity: 1 },
-  joy: { icon: Sparkles, fillOpacity: 1 },
-  support: { icon: HandHeart, fillOpacity: 0.45 },
-};
+const GLYPHS = { paw: PawFindsReactionIcon, joy: TreatReactionIcon, care: CareReactionIcon };
 
 export const REACTION_TYPES = Object.keys(REACTIONS) as ReactionType[];
 
 /** Outline icon that fills with its color once the reaction is active. */
 export function ReactionGlyph({ type, active = false, className = "h-4 w-4" }: { type: ReactionType; active?: boolean; className?: string }) {
-  if (type === "paw") {
-    return <PawFindsReactionIcon key={String(active)} variant={active ? "gradient" : "outline"} className={`${className} ${active ? "pf-hop" : ""}`} />;
+  if (type === "love") {
+    return (
+      <Heart
+        key={String(active)}
+        className={`${className} ${active ? "pf-pop" : ""}`}
+        fill={active ? "currentColor" : "none"}
+        {...(active ? { style: { color: REACTIONS.love.color } } : {})}
+      />
+    );
   }
-  const { icon: Icon, fillOpacity } = GLYPHS[type];
-  return (
-    <Icon
-      key={String(active)}
-      className={`${className} ${active ? "pf-pop" : ""}`}
-      fill={active ? "currentColor" : "none"}
-      fillOpacity={fillOpacity}
-      {...(active ? { style: { color: REACTIONS[type].color } } : {})}
-    />
-  );
+  const Icon = GLYPHS[type];
+  return <Icon key={String(active)} variant={active ? "gradient" : "outline"} className={`${className} ${active ? "pf-hop" : ""}`} />;
 }
 
 export function ReactionBadge({ type, className = "h-5 w-5" }: { type: ReactionType; className?: string }) {
-  const glyph = type === "paw" ? null : GLYPHS[type];
+  const Icon = type === "love" ? null : GLYPHS[type];
   return (
     <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-full text-white ${className}`} style={{ background: REACTIONS[type].background }}>
-      {glyph ? <glyph.icon className="h-[60%] w-[60%]" fill="currentColor" fillOpacity={glyph.fillOpacity} /> : <PawFindsReactionIcon variant="white" className="h-[64%] w-[64%]" />}
+      {Icon ? <Icon variant="white" className={type === "care" ? "h-full w-full" : "h-[68%] w-[68%]"} /> : <Heart className="h-[60%] w-[60%]" fill="currentColor" />}
     </span>
   );
 }
@@ -461,6 +524,8 @@ export function MessageButton({ friendId }: { friendId: string }) {
 }
 
 export interface Profile {
+  /** Public profile id; empty when there is no profile to open. */
+  userId: string;
   name: string;
   handle: string;
   avatar: string;
@@ -470,15 +535,25 @@ export interface Profile {
   self: boolean;
 }
 
+/** Lets a full-screen viewer close itself before a profile opens. */
+export const ProfileNavigateContext = createContext<(() => void) | undefined>(undefined);
+
 function ProfileCard({ profile }: { profile: Profile }) {
   const { member } = profile;
+  const leave = useContext(ProfileNavigateContext);
   return (
     <>
       <div className="flex items-center gap-3">
-        <Avatar src={profile.avatar} name={profile.name} className="h-14 w-14" />
+        {profile.userId ? (
+          <Link to="/community/profile/$userId" params={{ userId: profile.userId }} onClick={leave} className={`shrink-0 ${AVATAR_FLOAT}`}>
+            <Avatar src={profile.avatar} name={profile.name} className="h-14 w-14" />
+          </Link>
+        ) : <Avatar src={profile.avatar} name={profile.name} className="h-14 w-14" />}
         <div className="min-w-0">
           <p className="flex items-center gap-1 text-sm font-bold text-slate-900 dark:text-white">
-            <span className="truncate">{profile.name}</span>
+            {profile.userId ? (
+              <Link to="/community/profile/$userId" params={{ userId: profile.userId }} onClick={leave} className={`truncate ${NAME_LINK}`}>{profile.name}</Link>
+            ) : <span className="truncate">{profile.name}</span>}
             {profile.verified ? <VerifiedSeal /> : null}
           </p>
           <p className="truncate text-xs text-slate-400">@{profile.handle}</p>
@@ -498,6 +573,11 @@ function ProfileCard({ profile }: { profile: Profile }) {
           <MessageButton friendId={member.id} />
         </div>
       ) : null}
+      {profile.userId ? (
+        <Link to="/community/profile/$userId" params={{ userId: profile.userId }} onClick={leave} className={`mt-3 flex items-center justify-center rounded-full py-2 text-xs font-bold text-white ${BRAND_GRADIENT}`}>
+          Ver perfil
+        </Link>
+      ) : null}
       {profile.self ? (
         <Link to="/pets" className="mt-3 flex items-center justify-center gap-1.5 rounded-full border border-violet-200 py-2 text-xs font-bold text-violet-700 hover:bg-violet-50 dark:border-violet-300/25 dark:text-violet-200 dark:hover:bg-violet-500/15">
           <Dog className="h-3.5 w-3.5" /> Ver mis mascotas
@@ -508,14 +588,25 @@ function ProfileCard({ profile }: { profile: Profile }) {
 }
 
 const CARD_WIDTH = 288;
-const CARD_HEIGHT = 260;
+const CARD_HEIGHT = 300;
 
 /** Name or avatar that reveals a mini profile; the card stays open while hovered. */
-export function ProfileHover({ profile, className = "", children }: { profile: Profile; className?: string; children: ReactNode }) {
+export function ProfileHover({ profile, className = "", onOpenChange, children }: { profile: Profile; className?: string; onOpenChange?: (open: boolean) => void; children: ReactNode }) {
   const [position, setPosition] = useState<CSSProperties | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
+  const navigate = useNavigate();
+  const leave = useContext(ProfileNavigateContext);
+  const open = position !== null;
+  const openChangeRef = useRef(onOpenChange);
+  openChangeRef.current = onOpenChange;
+
+  useEffect(() => {
+    if (!open) return undefined;
+    openChangeRef.current?.(true);
+    return () => openChangeRef.current?.(false);
+  }, [open]);
 
   const show = () => {
     const rect = triggerRef.current?.getBoundingClientRect();
@@ -539,18 +630,21 @@ export function ProfileHover({ profile, className = "", children }: { profile: P
       const target = event.target as Node;
       if (!cardRef.current?.contains(target) && !triggerRef.current?.contains(target)) close();
     };
+    // Capture phase, so Escape closes only the card and not the modal or story behind it.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      close();
     };
     window.addEventListener("scroll", close, true);
     window.addEventListener("resize", close);
     document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
     return () => {
       window.removeEventListener("scroll", close, true);
       window.removeEventListener("resize", close);
       document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, true);
     };
   }, [position]);
 
@@ -565,6 +659,12 @@ export function ProfileHover({ profile, className = "", children }: { profile: P
         onPointerLeave={(event) => { if (event.pointerType !== "touch") schedule(false, 220); }}
         onClick={(event) => {
           window.clearTimeout(timer.current);
+          if (profile.userId) {
+            setPosition(null);
+            leave?.();
+            void navigate({ to: "/community/profile/$userId", params: { userId: profile.userId } });
+            return;
+          }
           show();
           if (event.detail === 0) window.setTimeout(() => cardRef.current?.focus(), 0);
         }}
@@ -581,13 +681,29 @@ export function ProfileHover({ profile, className = "", children }: { profile: P
           style={position}
           onPointerEnter={() => window.clearTimeout(timer.current)}
           onPointerLeave={(event) => { if (event.pointerType !== "touch") schedule(false, 220); }}
-          className="pf-rise fixed z-[1100] w-72 rounded-3xl border border-slate-200/90 bg-white p-4 shadow-2xl outline-none dark:border-white/10 dark:bg-slate-900"
+          className="pf-rise fixed z-[1400] w-72 rounded-3xl border border-slate-200/90 bg-white p-4 shadow-2xl outline-none dark:border-white/10 dark:bg-slate-900"
         >
           <ProfileCard profile={profile} />
         </div>,
         document.body,
       ) : null}
     </>
+  );
+}
+
+/** Floating avatar that previews the person on hover and opens their profile on click. */
+export function AvatarHover({ profile, size = "h-10 w-10", className = "", ringed = false, onOpenChange }: {
+  profile: Profile;
+  size?: string;
+  className?: string;
+  /** White separator for overlapping avatars. */
+  ringed?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  return (
+    <ProfileHover profile={profile} {...(onOpenChange ? { onOpenChange } : {})} className={`inline-flex shrink-0 ${AVATAR_FLOAT} ${ringed ? "[&:hover>*]:ring-transparent" : ""} ${className}`}>
+      <Avatar src={profile.avatar} name={profile.name} className={`${size} ${ringed ? "ring-2 ring-white dark:ring-slate-900" : ""}`} />
+    </ProfileHover>
   );
 }
 

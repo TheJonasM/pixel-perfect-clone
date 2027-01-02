@@ -1,44 +1,60 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Fragment, useEffect, useState } from "react";
 import {
   ArrowRight, CalendarDays, HeartHandshake, ImagePlay, ImagePlus, MapPin, Music2, Plus, QrCode, SearchX, Users,
-  Volume2, VolumeX,
+  Volume2, VolumeX, X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { AllyCarousel } from "@/components/community/AllyCarousel";
 import { CommunityModal } from "@/components/community/CommunityModal";
 import { CreatePostModal, type ComposerTool } from "@/components/community/CreatePostModal";
+import { MiniPlayerHost } from "@/components/community/CommunityVideoPlayer";
+import { CreateShortModal } from "@/components/community/CreateShortModal";
 import { EventPreviewModal } from "@/components/community/EventPreviewModal";
 import { ManadaModal, type ManadaTab } from "@/components/community/ManadaModal";
 import { PostCard } from "@/components/community/PostCard";
-import { Avatar, NoticeHost, notify, Photo, RelationButton, useMe } from "@/components/community/shared";
+import { RightRailAds } from "@/components/community/RightRailAds";
+import { attempt, Avatar, NoticeHost, notify, Photo, RelationButton, useMe } from "@/components/community/shared";
+import { ShortsShelf } from "@/components/community/ShortsShelf";
+import { ShortsViewerModal } from "@/components/community/ShortsViewerModal";
+import { SponsoredFeedAd } from "@/components/community/SponsoredFeedAd";
 import { StoriesBar } from "@/components/community/StoriesBar";
 import { primaryButtonClass, secondaryButtonClass } from "@/components/pets/ui";
-import { isCommunityMuted, playReactionSound, setCommunityMuted } from "@/lib/communitySounds";
+import { useTerritory } from "@/contexts/TerritoryContext";
+import { setCommunityPrefs, useCommunityPrefs } from "@/lib/communityPrefs";
+import { playReactionSound } from "@/lib/communitySounds";
 import {
-  COMMUNITY_CHANGE_EVENT, listMembers, listPosts, listStories, ME_ID, NEXT_EVENT, WEEKLY_REUNIONS,
+  COMMUNITY_CHANGE_EVENT, listHiddenAds, listMembers, listMutedAuthors, listPosts, listReactors, listSavedOffers,
+  listShorts, listSponsoredAds, listStories, ME_ID, NEXT_EVENT, setPostHidden, unmuteAuthor, WEEKLY_REUNIONS, type MutedAuthor,
 } from "@/services/communityService";
-import type { CommunityMember, CommunityPost, CommunityStory } from "@/types/community";
+import type { CommunityMember, CommunityPost, CommunityShort, CommunityStory } from "@/types/community";
+
+type FeedTab = "forYou" | "manada" | "nearby" | "saved" | "shorts";
+
+const TABS: { value: FeedTab; label: string }[] = [
+  { value: "forYou", label: "Para ti" },
+  { value: "manada", label: "Tu Manada" },
+  { value: "nearby", label: "Cerca de ti" },
+  { value: "shorts", label: "Shorts" },
+  { value: "saved", label: "Guardados" },
+];
+
+/** Towns whose neighbors count as close to the demo content, which is set in La Ceja. */
+const NEARBY_TOWNS = ["La Ceja", "Rionegro", "El Retiro", "Todo el mundo", "Ubicación actual"];
 
 export const Route = createFileRoute("/community")({
-  validateSearch: (search: Record<string, unknown>): { post?: string; invite?: string } => ({
-    ...(typeof search["post"] === "string" ? { post: search["post"] } : {}),
-    ...(typeof search["invite"] === "string" ? { invite: search["invite"] } : {}),
-  }),
+  validateSearch: (search: Record<string, unknown>): { post?: string; short?: string; invite?: string; tab?: FeedTab } => {
+    const tab = TABS.find((item) => item.value === search["tab"])?.value;
+    return {
+      ...(typeof search["post"] === "string" ? { post: search["post"] } : {}),
+      ...(typeof search["short"] === "string" ? { short: search["short"] } : {}),
+      ...(typeof search["invite"] === "string" ? { invite: search["invite"] } : {}),
+      ...(tab ? { tab } : {}),
+    };
+  },
   head: () => ({ meta: [{ title: "Comunidad — PawFinds" }] }),
   component: CommunityPage,
 });
-
-type FeedTab = "all" | "friends" | "reunion" | "playdate" | "tip" | "saved";
-
-const TABS: { value: FeedTab; label: string }[] = [
-  { value: "all", label: "Para ti" },
-  { value: "friends", label: "Mis amigos" },
-  { value: "reunion", label: "Reencuentros" },
-  { value: "playdate", label: "Paseos" },
-  { value: "tip", label: "Consejos" },
-  { value: "saved", label: "Guardados" },
-];
 
 const QUICK_TOOLS = [
   { tool: "media", label: "Foto/Video", icon: ImagePlus, color: "text-emerald-500" },
@@ -46,12 +62,18 @@ const QUICK_TOOLS = [
   { tool: "music", label: "Canción", icon: Music2, color: "text-rose-500" },
 ] as const;
 
+/** Feed positions, counted in publications. */
 const SPONSOR_AFTER = 1;
+const AD_AFTER = 3;
 
 interface CommunityData {
   members: CommunityMember[];
   posts: CommunityPost[];
   stories: CommunityStory[];
+  muted: MutedAuthor[];
+  shorts: CommunityShort[];
+  hiddenAds: string[];
+  savedOffers: string[];
 }
 
 function QuickPublish({ onOpen }: { onOpen: (tool?: ComposerTool) => void }) {
@@ -130,22 +152,32 @@ function ReunionModal({ reunion, onClose, onSeeAll }: { reunion: (typeof WEEKLY_
 }
 
 function CommunityPage() {
-  const { post: sharedPostId, invite } = Route.useSearch();
+  const { post: sharedPostId, short: sharedShortId, invite, tab = "forYou" } = Route.useSearch();
+  const navigate = useNavigate();
+  const { territory } = useTerritory();
+  const prefs = useCommunityPrefs();
   const [data, setData] = useState<CommunityData | null>(null);
   const [failed, setFailed] = useState(false);
-  const [tab, setTab] = useState<FeedTab>("all");
+  const [onlyReunions, setOnlyReunions] = useState(false);
+  const [hashtag, setHashtag] = useState("");
+  // Posts hidden on earlier visits stay out; ones hidden now can still be undone.
+  const [hiddenBefore, setHiddenBefore] = useState<string[] | null>(null);
   const [composer, setComposer] = useState<{ tool?: ComposerTool } | null>(null);
   const [manada, setManada] = useState<ManadaTab | null>(null);
   const [reunion, setReunion] = useState<(typeof WEEKLY_REUNIONS)[number] | null>(null);
   const [eventPreview, setEventPreview] = useState(false);
-  const [muted, setMuted] = useState(false);
-
-  useEffect(() => setMuted(isCommunityMuted()), []);
+  const [viewerStart, setViewerStart] = useState<string | null>(null);
+  const [creatingShort, setCreatingShort] = useState(false);
 
   useEffect(() => {
     const load = () => {
       try {
-        setData({ members: listMembers(), posts: listPosts(), stories: listStories() });
+        const posts = listPosts();
+        setData({
+          members: listMembers(), posts, stories: listStories(), muted: listMutedAuthors(),
+          shorts: listShorts(), hiddenAds: listHiddenAds(), savedOffers: listSavedOffers(),
+        });
+        setHiddenBefore((current) => current ?? posts.filter((post) => post.hidden).map((post) => post.id));
         setFailed(false);
       } catch (error) {
         console.error("No se pudo cargar la comunidad.", error);
@@ -167,6 +199,12 @@ function CommunityPage() {
   }, [loaded, sharedPostId]);
 
   useEffect(() => {
+    if (!loaded || !sharedShortId) return;
+    if (listShorts().some((item) => item.id === sharedShortId && !item.hidden)) setViewerStart(sharedShortId);
+    else notify("Ese Short ya no está disponible.");
+  }, [loaded, sharedShortId]);
+
+  useEffect(() => {
     if (invite) notify(`Invitación de @${invite}. En esta demo las conexiones no viajan entre dispositivos.`);
   }, [invite]);
 
@@ -179,20 +217,61 @@ function CommunityPage() {
   const canSee = (item: { audience: string; authorId: string }) => item.audience === "community" || isMineOrFriend(item.authorId);
   const openComposer = (tool?: ComposerTool) => setComposer(tool ? { tool } : {});
   const toggleSound = () => {
-    const next = !muted;
-    setCommunityMuted(next);
-    setMuted(next);
-    if (!next) playReactionSound("love");
+    const enabled = !prefs.reactionSounds;
+    setCommunityPrefs({ reactionSounds: enabled });
+    if (enabled) playReactionSound("love");
+  };
+  const showTab = (next: FeedTab) => {
+    setOnlyReunions(false);
+    setHashtag("");
+    void navigate({ to: "/community", search: next === "forYou" ? {} : { tab: next }, replace: true, resetScroll: false });
+  };
+  const showHashtag = (next: string) => {
+    showTab("forYou");
+    setHashtag(next);
+  };
+  const showReunions = () => {
+    showTab("forYou");
+    setOnlyReunions(true);
+    setReunion(null);
   };
 
-  const posts = (data?.posts ?? []).filter(canSee).filter((post) => {
-    if (tab === "all") return true;
-    if (tab === "friends") return isMineOrFriend(post.authorId);
-    if (tab === "saved") return post.saved;
-    if (tab === "playdate") return post.category === "playdate" || Boolean(post.playdate);
-    return post.category === tab;
-  });
-  const sponsorIndex = tab === "all" ? Math.min(SPONSOR_AFTER, posts.length) - 1 : -1;
+  const mutedIds = new Set((data?.muted ?? []).map((author) => author.id));
+  const lastMuted = data?.muted.at(-1);
+  const friendReaction = (post: CommunityPost) => listReactors(post, members).find(({ member }) => friendIds.has(member.id));
+  const isNearby = (post: CommunityPost) => {
+    const place = post.location ?? members.find((member) => member.id === post.authorId)?.neighborhood;
+    return Boolean(place) && (NEARBY_TOWNS.includes(territory.municipality) || place!.includes(territory.municipality));
+  };
+  const matches = (post: CommunityPost) => {
+    if (onlyReunions) return post.category === "reunion";
+    if (hashtag) return post.text.toLocaleLowerCase("es").split(/[^\p{L}\p{N}_#]+/u).includes(hashtag.toLocaleLowerCase("es"));
+    if (tab === "manada") return isMineOrFriend(post.authorId) || Boolean(friendReaction(post));
+    if (tab === "nearby") return isNearby(post);
+    if (tab === "saved") return Boolean(post.saved);
+    return true;
+  };
+  const posts = (data?.posts ?? [])
+    .filter(canSee)
+    .filter((post) => !mutedIds.has(post.authorId) && !(post.hidden && hiddenBefore?.includes(post.id)))
+    .filter(matches);
+  const filterLabel = onlyReunions ? "Reencuentros" : hashtag;
+  /** Index of the post after which an insert goes; short feeds get it at the end. */
+  const slot = (after: number) => (tab === "forYou" && !filterLabel ? Math.min(after, posts.length) - 1 : -1);
+  const sponsorIndex = slot(SPONSOR_AFTER);
+  const adIndex = slot(AD_AFTER);
+  const shorts = (data?.shorts ?? []).filter((short) => !short.hidden && canSee(short) && !mutedIds.has(short.authorId));
+  const feedAd = listSponsoredAds("feed")[0];
+  const railAds = listSponsoredAds("rail").filter((ad) => data && !data.hiddenAds.includes(ad.id));
+  const closeViewer = () => {
+    setViewerStart(null);
+    if (sharedShortId) void navigate({ to: "/community", search: tab === "forYou" ? {} : { tab }, replace: true, resetScroll: false });
+  };
+  const context = (post: CommunityPost) => {
+    if (tab !== "manada" || filterLabel || isMineOrFriend(post.authorId)) return undefined;
+    const reaction = friendReaction(post);
+    return reaction ? `A ${reaction.member.name.split(" ")[0]} le gustó esto` : undefined;
+  };
 
   return (
     <AppShell>
@@ -211,12 +290,12 @@ function CommunityPage() {
             <button
               type="button"
               aria-label="Sonidos de reacciones"
-              aria-pressed={!muted}
-              data-tip={muted ? "Sonido desactivado · activar" : "Sonido activado · silenciar"}
+              aria-pressed={prefs.reactionSounds}
+              data-tip={prefs.reactionSounds ? "Sonido activado · silenciar" : "Sonido desactivado · activar"}
               onClick={toggleSound}
               className="pf-tip grid h-10 w-10 place-items-center rounded-full border border-slate-200/95 bg-white/80 text-violet-600 transition hover:border-violet-300 dark:border-white/10 dark:bg-white/[0.04] dark:text-violet-300"
             >
-              {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+              {prefs.reactionSounds ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             </button>
             <button type="button" onClick={() => setManada(requests.length ? "requests" : "friends")} className={`${secondaryButtonClass} bg-white/80 dark:bg-white/[0.04]`}>
               <Users className="h-4 w-4" /> Tu Manada
@@ -232,17 +311,23 @@ function CommunityPage() {
 
         <div className="grid items-start gap-6 lg:grid-cols-12">
           <div className="min-w-0 space-y-5 lg:col-span-8">
-            <StoriesBar stories={(data?.stories ?? []).filter(canSee)} />
+            <StoriesBar
+              stories={(data?.stories ?? []).filter(canSee).filter((story) => !mutedIds.has(story.authorId))}
+              shorts={shorts}
+              members={members}
+              onOpenShort={setViewerStart}
+              onCreateShort={() => setCreatingShort(true)}
+            />
             <QuickPublish onOpen={openComposer} />
 
-            <div role="tablist" aria-label="Filtrar publicaciones" className="pf-thin-scroll flex gap-1.5 overflow-x-auto p-0.5">
+            <div role="tablist" aria-label="Filtrar publicaciones" className="flex gap-1.5 overflow-x-auto p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {TABS.map((item) => (
                 <button
                   key={item.value}
                   type="button"
                   role="tab"
                   aria-selected={tab === item.value}
-                  onClick={() => setTab(item.value)}
+                  onClick={() => showTab(item.value)}
                   className={`shrink-0 rounded-full border px-3.5 py-2 text-xs font-semibold transition ${tab === item.value ? "border-slate-900 bg-slate-900 text-white dark:border-violet-300/50 dark:bg-violet-500/25 dark:text-violet-100" : "border-slate-200/95 bg-white/90 text-slate-600 hover:border-violet-300 dark:border-white/10 dark:bg-slate-900/70 dark:text-slate-300"}`}
                 >
                   {item.label}
@@ -250,27 +335,57 @@ function CommunityPage() {
               ))}
             </div>
 
+            {filterLabel ? (
+              <div className="pf-bento-panel flex items-center gap-2 px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                Filtrando por
+                <button type="button" aria-label={`Quitar filtro ${filterLabel}`} onClick={() => showTab("forYou")} className="inline-flex items-center gap-1 rounded-full bg-violet-600 px-3 py-1 font-bold text-white">
+                  {filterLabel} <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : null}
+            {lastMuted ? (
+              <div className="pf-bento-panel flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <span>Silenciaste a {lastMuted.name}{mutedIds.size > 1 ? ` · ${mutedIds.size} usuarios silenciados` : ""}</span>
+                <span className="flex gap-3 font-bold text-violet-600 dark:text-violet-300">
+                  <button type="button" onClick={() => attempt(() => unmuteAuthor(lastMuted.id))} className="hover:underline">Deshacer</button>
+                  {mutedIds.size > 1 ? <button type="button" onClick={() => attempt(() => unmuteAuthor())} className="hover:underline">Restablecer</button> : null}
+                </span>
+              </div>
+            ) : null}
+
             {failed ? (
               <p role="alert" className="pf-bento-panel p-6 text-sm font-semibold text-rose-600 dark:text-rose-300">No pudimos leer los datos guardados de la comunidad.</p>
             ) : !data ? (
               <div className="h-96 animate-pulse rounded-3xl bg-muted" />
+            ) : tab === "shorts" && !filterLabel ? (
+              <ShortsShelf shorts={shorts} members={members} onOpen={setViewerStart} onCreate={() => setCreatingShort(true)} />
             ) : posts.length ? (
               posts.map((post, index) => (
                 <Fragment key={post.id}>
-                  <PostCard post={post} member={members.find((member) => member.id === post.authorId)} members={members} />
+                  {post.hidden ? (
+                    <div className="pf-bento-panel flex items-center justify-between gap-3 px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      Publicación ocultada
+                      <button type="button" onClick={() => attempt(() => setPostHidden(post.id, false))} className="font-bold text-violet-600 hover:underline dark:text-violet-300">Deshacer</button>
+                    </div>
+                  ) : (
+                    <PostCard post={post} member={members.find((member) => member.id === post.authorId)} members={members} context={context(post)} onHashtag={showHashtag} />
+                  )}
                   {index === sponsorIndex ? <AllyCarousel /> : null}
+                  {index === adIndex && feedAd ? (
+                    <SponsoredFeedAd ad={feedAd} hidden={data.hiddenAds.includes(feedAd.id)} saved={data.savedOffers.includes(feedAd.id)} />
+                  ) : null}
                 </Fragment>
               ))
             ) : (
               <div className="pf-bento-panel flex flex-col items-center gap-3 p-10 text-center">
                 <SearchX className="h-10 w-10 text-violet-400" />
-                <p className="font-bold text-slate-900 dark:text-white">{tab === "saved" ? "Aún no has guardado publicaciones" : "Todavía no hay publicaciones aquí"}</p>
-                <button type="button" onClick={() => setTab("all")} className={secondaryButtonClass}>Volver a Para ti</button>
+                <p className="font-bold text-slate-900 dark:text-white">{tab === "saved" && !filterLabel ? "Aún no has guardado publicaciones" : tab === "nearby" && !filterLabel ? `Aún no hay publicaciones cerca de ${territory.municipality}` : "Todavía no hay publicaciones aquí"}</p>
+                <button type="button" onClick={() => showTab("forYou")} className={secondaryButtonClass}>Volver a Para ti</button>
               </div>
             )}
           </div>
 
-          <aside className="pf-thin-scroll min-w-0 space-y-5 lg:sticky lg:top-20 lg:col-span-4 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:-mx-2 lg:px-2 lg:pb-2 lg:pt-1">
+          <aside className="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0 space-y-5 lg:sticky lg:top-20 lg:col-span-4 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:-mx-2 lg:px-2 lg:pb-2 lg:pt-1">
             <section className="pf-bento-panel space-y-4 p-5">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-bold text-slate-900 dark:text-white">Tu Manada</h2>
@@ -308,6 +423,8 @@ function CommunityPage() {
 
             <NextEventCard onOpen={() => setEventPreview(true)} />
 
+            <RightRailAds ads={railAds} />
+
             <section className="pf-bento-panel pf-card-accent space-y-2 p-5">
               <h2 className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
                 <HeartHandshake className="h-5 w-5 text-emerald-500" /> Reencuentros de la semana
@@ -334,12 +451,23 @@ function CommunityPage() {
         <CreatePostModal
           {...(composer.tool ? { initialTool: composer.tool } : {})}
           onClose={() => setComposer(null)}
-          onCreated={() => setTab("all")}
+          onCreated={() => showTab("forYou")}
         />
       ) : null}
       {manada ? <ManadaModal members={members} initialTab={manada} onClose={() => setManada(null)} /> : null}
-      {reunion ? <ReunionModal reunion={reunion} onClose={() => setReunion(null)} onSeeAll={() => { setTab("reunion"); setReunion(null); }} /> : null}
+      {reunion ? <ReunionModal reunion={reunion} onClose={() => setReunion(null)} onSeeAll={showReunions} /> : null}
       {eventPreview ? <EventPreviewModal onClose={() => setEventPreview(false)} /> : null}
+      {viewerStart ? <ShortsViewerModal shorts={shorts} members={members} startId={viewerStart} onClose={closeViewer} /> : null}
+      {creatingShort ? (
+        <CreateShortModal
+          onClose={() => setCreatingShort(false)}
+          onCreated={(id) => {
+            setCreatingShort(false);
+            setViewerStart(id);
+          }}
+        />
+      ) : null}
+      <MiniPlayerHost />
       <NoticeHost />
     </AppShell>
   );
