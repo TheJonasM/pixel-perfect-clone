@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   faPaw, faMagnifyingGlass, faMoon, faSun, faGauge, faMapLocationDot, faTriangleExclamation,
   faUsers, faBuilding, faHandsHolding, faCalendarDays, faHeart, faComments, faDog, faGear,
-  faShieldHalved, faPlus, faBell, faBars, faUser,
+  faPlus, faBell, faBars, faUser,
 } from "@fortawesome/free-solid-svg-icons";
 import { ArrowLeft } from "lucide-react";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
@@ -43,7 +43,6 @@ const NAV: NavItem[] = [
   { label: "Mis mascotas", icon: faDog, to: "/pets" },
   { label: "Notificaciones", icon: faBell, to: "/notifications", soon: true },
   { label: "Ajustes", icon: faGear, to: "/settings", soon: true },
-  { label: "Administración", icon: faShieldHalved, to: "/admin", soon: true },
 ];
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   { label: "Principal", items: NAV.slice(0, 3) },

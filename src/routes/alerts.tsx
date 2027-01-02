@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { AlertCard } from "@/components/AlertCard";
 import { useTerritory } from "@/contexts/TerritoryContext";
-import { ALERTS_CHANGE_EVENT, distanceKm, getAlertPublicCoordinates, getAlerts } from "@/services/alertsService";
+import { ALERTS_CHANGE_EVENT, distanceKm, getAlertPublicCoordinates, getPublicAlerts } from "@/services/alertsService";
 import type { AlertStatus, PetAlert, Species } from "@/types/alerts";
 
 export const Route = createFileRoute("/alerts")({
@@ -55,7 +55,7 @@ function AlertsPage() {
   useEffect(() => {
     let active = true;
     const refresh = () => {
-      void getAlerts().then((items) => {
+      void getPublicAlerts().then((items) => {
         if (active) {
           setAlerts(items);
           setLoadError(false);

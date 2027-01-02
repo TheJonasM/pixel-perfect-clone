@@ -6,8 +6,8 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { primaryButtonClass, secondaryButtonClass } from "@/components/pets/ui";
 import {
-  COMMUNITY_CHANGE_EVENT, getPublicProfile, isInterestedInEvent, listBlockedProfiles, listMembers, listPosts,
-  listProfileHighlights, listShorts, ME_ID, NEXT_EVENT, setPostHidden, setProfileBlocked, setRelation,
+  COMMUNITY_CHANGE_EVENT, getPublicProfile, isInterestedInEvent, listBlockedProfiles, listMembers, listPublicPosts,
+  listProfileHighlights, listPublicShorts, ME_ID, NEXT_EVENT, setPostHidden, setProfileBlocked, setRelation,
 } from "@/services/communityService";
 import type { CommunityMember, CommunityPost, CommunityShort, ProfileHighlight, PublicCommunityProfile } from "@/types/community";
 import { MiniPlayerHost } from "./CommunityVideoPlayer";
@@ -100,11 +100,11 @@ export function CommunityProfileView({ userId }: { userId: string }) {
     const load = async () => {
       try {
         const profile = await getPublicProfile(userId, { name, handle, avatar, verified, roleBadge, city });
-        const posts = listPosts();
+        const posts = listPublicPosts();
         if (!active) return;
         hiddenBefore.current ??= posts.filter((post) => post.hidden).map((post) => post.id);
         setData({
-          profile, members: listMembers(), posts, shorts: listShorts(),
+          profile, members: listMembers(), posts, shorts: listPublicShorts(),
           highlights: profile ? listProfileHighlights(profile) : [],
           blocked: listBlockedProfiles().includes(userId),
           attending: isInterestedInEvent(),

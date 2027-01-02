@@ -245,6 +245,10 @@ export function createBooking(input: Omit<OrganizationBooking, "id" | "createdAt
   return booking;
 }
 
+export function listPartnerApplications(): PartnerApplication[] {
+  return readList<PartnerApplication>(PARTNER_APPS_KEY);
+}
+
 export function createPartnerApplication(
   input: Omit<PartnerApplication, "id" | "radicado" | "createdAt">,
 ): PartnerApplication {

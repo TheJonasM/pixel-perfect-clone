@@ -48,6 +48,9 @@ export interface CommunityShort extends CommunityVideo {
   saved: boolean;
   hidden?: boolean;
   reportReason?: string;
+  reportCount?: number;
+  /** Hidden by Trust & Safety; unlike `hidden`, the reader cannot undo it. */
+  moderationHidden?: boolean;
   comments: CommunityComment[];
   pinnedCommentId?: string;
 }
@@ -308,6 +311,9 @@ export interface CommunityPost {
   pinnedCommentId?: string;
   hidden?: boolean;
   reportReason?: string;
+  reportCount?: number;
+  /** Hidden by Trust & Safety; unlike `hidden`, the reader cannot undo it. */
+  moderationHidden?: boolean;
   musicTrack?: CommunityTrack;
   reunionBadge?: string;
   poll?: CommunityPoll;

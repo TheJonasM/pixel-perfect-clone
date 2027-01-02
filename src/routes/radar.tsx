@@ -8,7 +8,7 @@ import { StateBox } from "@/components/StateBox";
 import { PetPhoto } from "@/components/PetPhoto";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useTerritory } from "@/contexts/TerritoryContext";
-import { distanceKm, getAlertPublicCoordinates, getAlerts } from "@/services/alertsService";
+import { distanceKm, getAlertPublicCoordinates, getPublicAlerts } from "@/services/alertsService";
 import { relativeDate } from "@/lib/data";
 import type { AlertStatus, Coordinates, PetAlert, Species } from "@/types/alerts";
 
@@ -230,7 +230,7 @@ function MapPage() {
 
   useEffect(() => {
     let active = true;
-    getAlerts().then((items) => {
+    getPublicAlerts().then((items) => {
       if (active) setAlerts(items);
     }).catch((error: unknown) => {
       console.error("No se pudieron cargar las señales del Radar.", error);

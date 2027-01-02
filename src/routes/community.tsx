@@ -24,8 +24,8 @@ import { useTerritory } from "@/contexts/TerritoryContext";
 import { setCommunityPrefs, useCommunityPrefs } from "@/lib/communityPrefs";
 import { playReactionSound } from "@/lib/communitySounds";
 import {
-  COMMUNITY_CHANGE_EVENT, listHiddenAds, listMembers, listMutedAuthors, listPosts, listReactors, listSavedOffers,
-  listShorts, listSponsoredAds, listStories, ME_ID, NEXT_EVENT, setPostHidden, unmuteAuthor, WEEKLY_REUNIONS, type MutedAuthor,
+  COMMUNITY_CHANGE_EVENT, listHiddenAds, listMembers, listMutedAuthors, listPublicPosts, listReactors, listSavedOffers,
+  listPublicShorts, listSponsoredAds, listStories, ME_ID, NEXT_EVENT, setPostHidden, unmuteAuthor, WEEKLY_REUNIONS, type MutedAuthor,
 } from "@/services/communityService";
 import type { CommunityMember, CommunityPost, CommunityShort, CommunityStory } from "@/types/community";
 
@@ -172,10 +172,10 @@ function CommunityPage() {
   useEffect(() => {
     const load = () => {
       try {
-        const posts = listPosts();
+        const posts = listPublicPosts();
         setData({
           members: listMembers(), posts, stories: listStories(), muted: listMutedAuthors(),
-          shorts: listShorts(), hiddenAds: listHiddenAds(), savedOffers: listSavedOffers(),
+          shorts: listPublicShorts(), hiddenAds: listHiddenAds(), savedOffers: listSavedOffers(),
         });
         setHiddenBefore((current) => current ?? posts.filter((post) => post.hidden).map((post) => post.id));
         setFailed(false);
@@ -200,7 +200,7 @@ function CommunityPage() {
 
   useEffect(() => {
     if (!loaded || !sharedShortId) return;
-    if (listShorts().some((item) => item.id === sharedShortId && !item.hidden)) setViewerStart(sharedShortId);
+    if (listPublicShorts().some((item) => item.id === sharedShortId && !item.hidden)) setViewerStart(sharedShortId);
     else notify("Ese Short ya no está disponible.");
   }, [loaded, sharedShortId]);
 

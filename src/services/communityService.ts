@@ -511,6 +511,7 @@ export function createPost(
   input: Omit<CommunityPost, "id" | "reactions" | "saved" | "comments" | "createdAt" | "createdAtLabel" | "video">,
   upload?: VideoUpload,
 ) {
+  assertCanPublish(input.authorId);
   const now = new Date().toISOString();
   write(POSTS_KEY, [
     {
@@ -571,8 +572,70 @@ export function togglePinComment(postId: string, commentId: string) {
   patchPost(postId, (post) => ({ ...post, pinnedCommentId: post.pinnedCommentId === commentId ? "" : commentId }));
 }
 
+/* ---------- Moderation ---------- */
+
+const REPORT_THRESHOLD_KEY = "pawfinds:v1:community:report-threshold";
+const SUSPENSIONS_KEY = "pawfinds:v1:community:suspensions";
+const DEFAULT_REPORT_THRESHOLD = 3;
+
+export interface AuthorSuspension {
+  authorId: string;
+  /** ISO date, or "permanent". */
+  until: string;
+}
+
+/** Reports needed to hide content preventively; 0 turns the rule off. */
+export const getReportThreshold = () => read<number>(REPORT_THRESHOLD_KEY, [DEFAULT_REPORT_THRESHOLD])[0] ?? DEFAULT_REPORT_THRESHOLD;
+
+const reachesThreshold = (count: number) => getReportThreshold() > 0 && count >= getReportThreshold();
+
+function withReport<T extends { reportCount?: number; moderationHidden?: boolean }>(item: T, reason: string) {
+  const reportCount = (item.reportCount ?? 0) + 1;
+  return { ...item, reportReason: reason, reportCount, ...(reachesThreshold(reportCount) ? { moderationHidden: true } : {}) };
+}
+
+export function setReportThreshold(threshold: number) {
+  write(REPORT_THRESHOLD_KEY, [threshold]);
+  listPosts().filter((post) => !post.moderationHidden && reachesThreshold(post.reportCount ?? 0))
+    .forEach((post) => setModerationHidden("post", post.id, true));
+  listShorts().filter((short) => !short.moderationHidden && reachesThreshold(short.reportCount ?? 0))
+    .forEach((short) => setModerationHidden("short", short.id, true));
+}
+
+export function setModerationHidden(kind: "post" | "short", id: string, moderationHidden: boolean) {
+  if (kind === "post") patchPost(id, (post) => ({ ...post, moderationHidden }));
+  else patchShort(id, (short) => ({ ...short, moderationHidden }));
+}
+
+export function dismissReports(kind: "post" | "short", id: string) {
+  if (kind === "post") patchPost(id, ({ reportReason: _reason, ...post }) => ({ ...post, reported: false, reportCount: 0, moderationHidden: false }));
+  else patchShort(id, ({ reportReason: _reason, ...short }) => ({ ...short, reportCount: 0, moderationHidden: false }));
+}
+
+export const listSuspensions = () =>
+  read<AuthorSuspension>(SUSPENSIONS_KEY, []).filter((item) => item.until === "permanent" || item.until > new Date().toISOString());
+
+export function setAuthorSuspension(authorId: string, until: string | null) {
+  const others = listSuspensions().filter((item) => item.authorId !== authorId);
+  write(SUSPENSIONS_KEY, until ? [...others, { authorId, until }] : others);
+}
+
+function assertCanPublish(authorId: string) {
+  if (listSuspensions().some((item) => item.authorId === authorId)) {
+    throw new Error("Tu cuenta está suspendida temporalmente y no puede publicar.");
+  }
+}
+
+function visibleToPublic<T extends { authorId: string; moderationHidden?: boolean }>(items: T[]) {
+  const suspended = new Set(listSuspensions().map((item) => item.authorId));
+  return items.filter((item) => !item.moderationHidden && !suspended.has(item.authorId));
+}
+
+export const listPublicPosts = () => visibleToPublic(listPosts());
+export const listPublicShorts = () => visibleToPublic(listShorts());
+
 export function reportPost(postId: string, reason: string) {
-  patchPost(postId, (post) => ({ ...post, reported: true, reportReason: reason }));
+  patchPost(postId, (post) => ({ ...withReport(post, reason), reported: true }));
 }
 
 export function setPostHidden(postId: string, hidden: boolean) {
@@ -697,6 +760,7 @@ const patchShort = (id: string, change: (item: CommunityShort) => CommunityShort
 export function createShort(
   input: Pick<CommunityShort, "authorId" | "title" | "caption" | "hashtags" | "petTag" | "aiGenerated"> & VideoUpload,
 ): string {
+  assertCanPublish(input.authorId);
   const now = new Date().toISOString();
   const id = newId("short");
   write<CommunityShort>(SHORTS_KEY, [
@@ -719,7 +783,7 @@ export function reactToShort(shortId: string, reaction: ReactionType) {
 
 export const toggleSavedShort = (shortId: string) => patchShort(shortId, (short) => ({ ...short, saved: !short.saved }));
 export const setShortHidden = (shortId: string, hidden: boolean) => patchShort(shortId, (short) => ({ ...short, hidden }));
-export const reportShort = (shortId: string, reason: string) => patchShort(shortId, (short) => ({ ...short, reportReason: reason }));
+export const reportShort = (shortId: string, reason: string) => patchShort(shortId, (short) => withReport(short, reason));
 export const addShortView = (shortId: string) => patchShort(shortId, (short) => ({ ...short, views: short.views + 1 }));
 export const addShortShare = (shortId: string) => patchShort(shortId, (short) => ({ ...short, shares: short.shares + 1 }));
 
@@ -1199,6 +1263,8 @@ export function setProfileBlocked(author: MutedAuthor, blocked: boolean) {
   if (blocked) muteAuthor(author);
   else unmuteAuthor(author.id);
 }
+
+export const listProfileReports = () => read<{ userId: string; reason: string }>(PROFILE_REPORTS_KEY, []);
 
 export function reportProfile(userId: string, reason: string) {
   write(PROFILE_REPORTS_KEY, [...read<{ userId: string; reason: string }>(PROFILE_REPORTS_KEY, []), { userId, reason }]);

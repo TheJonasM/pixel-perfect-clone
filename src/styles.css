@@ -817,3 +817,106 @@
   .pf-bento-panel, .pf-card-floating { transition: none; }
   .pf-card-floating:hover { transform: none; }
 }
+
+/* ---------- PawFinds Core (consola /admin), independiente del tema público ---------- */
+@theme inline {
+  --color-ops-bg: var(--ops-bg);
+  --color-ops-card: var(--ops-card);
+  --color-ops-raised: var(--ops-raised);
+  --color-ops-line: var(--ops-line);
+  --color-ops-text: var(--ops-text);
+  --color-ops-muted: var(--ops-muted);
+  --color-ops-accent: var(--ops-accent);
+  --color-ops-solid: var(--ops-solid);
+  --color-ops-on-solid: var(--ops-on-solid);
+  --color-ops-p1: var(--ops-p1);
+  --color-ops-p2: var(--ops-p2);
+  --color-ops-p3: var(--ops-p3);
+  --color-ops-ok: var(--ops-ok);
+  --color-ops-note: var(--ops-note);
+}
+
+html[data-ops-theme] {
+  color-scheme: dark;
+  --ops-bg: #090b10;
+  --ops-card: #111520;
+  --ops-raised: #171c2b;
+  --ops-line: rgb(148 163 184 / 0.16);
+  --ops-text: #e6eaf2;
+  --ops-muted: #8e99ae;
+  --ops-accent: #38bdf8;
+  --ops-solid: #38bdf8;
+  --ops-on-solid: #04121c;
+  --ops-p1: #f87171;
+  --ops-p2: #fb923c;
+  --ops-p3: #facc15;
+  --ops-ok: #34d399;
+  --ops-note: #fbbf24;
+}
+
+html[data-ops-theme="light"] {
+  color-scheme: light;
+  --ops-bg: #f8fafc;
+  --ops-card: #ffffff;
+  --ops-raised: #f1f5f9;
+  --ops-line: #e2e8f0;
+  --ops-text: #0f172a;
+  --ops-muted: #556074;
+  --ops-accent: #0e7490;
+  --ops-solid: #06b6d4;
+  --ops-on-solid: #04121c;
+  --ops-p1: #b91c1c;
+  --ops-p2: #c2410c;
+  --ops-p3: #854d0e;
+  --ops-ok: #047857;
+  --ops-note: #a16207;
+}
+
+html[data-ops-theme] body {
+  background: var(--ops-bg);
+}
+
+.ops-root,
+.ops-layer {
+  color: var(--ops-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ops-root :focus-visible,
+.ops-layer :focus-visible {
+  outline: 2px solid var(--ops-accent);
+  outline-offset: 1px;
+}
+
+.ops-tip-body {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  width: 16rem;
+  border: 1px solid var(--ops-line);
+  border-radius: 0.5rem;
+  background: var(--ops-raised);
+  padding: 0.625rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  text-align: left;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.ops-tip:hover .ops-tip-body,
+.ops-tip:focus-within .ops-tip-body {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ops-root *,
+  .ops-layer * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

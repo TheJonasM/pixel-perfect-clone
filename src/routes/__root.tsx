@@ -13,6 +13,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 import { TerritoryProvider } from "@/contexts/TerritoryContext";
 import { RastroWidget } from "@/components/RastroWidget";
+import { AdminHotkey } from "@/components/admin/AdminRouteGuard";
+import { OPS_THEME_BOOT_SCRIPT } from "@/services/adminCore";
 
 import appCss from "../styles.css?url";
 
@@ -97,6 +99,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     scripts: [
       { children: `try{if(localStorage.getItem('${THEME_STORAGE_KEY}')==='dark')document.documentElement.classList.add('dark')}catch(e){}` },
+      { children: OPS_THEME_BOOT_SCRIPT },
     ],
   }),
   shellComponent: RootShell,
@@ -129,6 +132,7 @@ function RootComponent() {
         <Outlet />
         <Toaster position="top-center" />
         <RastroWidget />
+        <AdminHotkey />
       </TerritoryProvider>
     </QueryClientProvider>
   );

@@ -9,7 +9,7 @@ import { Logo, MobileMenu, ThemeToggle, UserMenu } from "@/components/AppShell";
 import { TerritorySelector } from "@/components/TerritorySelector";
 import { AlertCard } from "@/components/AlertCard";
 import { MOCK_STATS } from "@/lib/data";
-import { ALERTS_CHANGE_EVENT, distanceKm, getAlertPublicCoordinates, getAlerts } from "@/services/alertsService";
+import { ALERTS_CHANGE_EVENT, distanceKm, getAlertPublicCoordinates, getPublicAlerts } from "@/services/alertsService";
 import { MOCK_ALERTS } from "@/data/mockAlerts";
 import { useTerritory } from "@/contexts/TerritoryContext";
 import pet1 from "@/assets/pet-1.jpg";
@@ -83,7 +83,7 @@ function Landing() {
   useEffect(() => {
     let active = true;
     const refresh = () => {
-      void getAlerts().then((items) => {
+      void getPublicAlerts().then((items) => {
         if (active) setAlerts(items);
       }).catch((error: unknown) => {
         console.error("No se pudieron cargar las alertas recientes de la portada.", error);

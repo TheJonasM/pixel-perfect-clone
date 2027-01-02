@@ -1,11 +1,12 @@
 import { MOCK_ALERTS } from "@/data/mockAlerts";
-import type { AlertStatus, PetAlert } from "@/types/alerts";
+import type { AlertStatus, PetAlert, ReviewStatus } from "@/types/alerts";
 
 const ALERT_STATUS_KEY = "pawfinds:v1:alert-status";
 const SUBMITTED_ALERTS_KEY = "pawfinds:v1:submitted-alerts";
 const SIGHTINGS_KEY = "pawfinds:v1:community-sightings";
 const SUSPICIOUS_REPORTS_KEY = "pawfinds:v1:suspicious-alert-reports";
 const CONTACT_REQUESTS_KEY = "pawfinds:v1:safe-contact-requests";
+const REVIEW_STATUS_KEY = "pawfinds:v1:alert-review";
 export const ALERTS_CHANGE_EVENT = "pawfinds:alerts-changed";
 
 export type CreateAlertInput = Omit<PetAlert, "id" | "createdAt" | "updates">;
@@ -33,7 +34,13 @@ interface AlertStatusOverride {
   updatedAt: string;
 }
 
-interface SuspiciousAlertReport {
+interface AlertReviewOverride {
+  alertId: string;
+  reviewStatus: ReviewStatus;
+  updatedAt: string;
+}
+
+export interface SuspiciousAlertReport {
   id: string;
   alertId: string;
   reason: SuspiciousReportReason;
@@ -95,11 +102,39 @@ export function getAlertPublicCoordinates(
 export async function getAlerts(): Promise<PetAlert[]> {
   const overrides = readRecords<AlertStatusOverride>(ALERT_STATUS_KEY);
   const submittedAlerts = readRecords<PetAlert>(SUBMITTED_ALERTS_KEY);
+  const reviews = readRecords<AlertReviewOverride>(REVIEW_STATUS_KEY);
   return [...MOCK_ALERTS, ...submittedAlerts].map((alert) => ({
     ...alert,
     status: overrides.find((item) => item.alertId === alert.id)?.status ?? alert.status,
+    reviewStatus: reviews.find((item) => item.alertId === alert.id)?.reviewStatus ?? alert.reviewStatus,
     updates: [...alert.updates],
   }));
+}
+
+/** Alertas visibles en las listas públicas: las rechazadas por operación no se publican. */
+export async function getPublicAlerts(): Promise<PetAlert[]> {
+  return (await getAlerts()).filter((alert) => alert.reviewStatus !== "rejected");
+}
+
+export async function setAlertReviewStatus(alertId: string, reviewStatus: ReviewStatus): Promise<void> {
+  const others = readRecords<AlertReviewOverride>(REVIEW_STATUS_KEY).filter((item) => item.alertId !== alertId);
+  writeRecords(REVIEW_STATUS_KEY, [...others, { alertId, reviewStatus, updatedAt: new Date().toISOString() }]);
+  notifyAlertsChanged();
+}
+
+/** Cierre o reapertura hechos por operación, sin requerir ser quien publicó. */
+export async function setAlertFoundByOps(alertId: string, found: boolean): Promise<void> {
+  const others = readRecords<AlertStatusOverride>(ALERT_STATUS_KEY).filter((item) => item.alertId !== alertId);
+  writeRecords(ALERT_STATUS_KEY, found ? [...others, { alertId, status: "found", updatedAt: new Date().toISOString() }] : others);
+  notifyAlertsChanged();
+}
+
+export function listResolvedAlerts(): { alertId: string; updatedAt: string }[] {
+  return readRecords<AlertStatusOverride>(ALERT_STATUS_KEY);
+}
+
+export function listSuspiciousAlertReports(): SuspiciousAlertReport[] {
+  return readRecords<SuspiciousAlertReport>(SUSPICIOUS_REPORTS_KEY);
 }
 
 export async function createAlert(input: CreateAlertInput): Promise<PetAlert> {
